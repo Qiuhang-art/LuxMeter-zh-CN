@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.R
+import com.example.filmLabel
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -23,6 +25,7 @@ import com.example.data.model.FilmStock
 
 @Composable
 fun FilmDetailsDialog(stock: FilmStock, onDismiss: () -> Unit) {
+  val res = androidx.compose.ui.platform.LocalContext.current.resources
   val context = LocalContext.current
   var linkUnavailable by remember(stock.id) { mutableStateOf(false) }
   AlertDialog(
@@ -30,9 +33,9 @@ fun FilmDetailsDialog(stock: FilmStock, onDismiss: () -> Unit) {
     title = { Text(stock.name) },
     text = {
       Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("${stock.brand} · ISO ${stock.iso} · ${stock.type}", style = MaterialTheme.typography.bodyMedium)
-        Text(stock.correctionLabel, style = MaterialTheme.typography.titleMedium)
-        Text(stock.rangeText, style = MaterialTheme.typography.bodyLarge)
+        Text("${res.filmLabel(stock.brand)} · ISO ${stock.iso} · ${res.filmLabel(stock.type)}", style = MaterialTheme.typography.bodyMedium)
+        Text(stock.correctionLabel(res), style = MaterialTheme.typography.titleMedium)
+        Text(stock.rangeText(res), style = MaterialTheme.typography.bodyLarge)
         stock.sourceUrl?.let { source ->
           TextButton(onClick = {
             try {
@@ -42,11 +45,11 @@ fun FilmDetailsDialog(stock: FilmStock, onDismiss: () -> Unit) {
             } catch (_: SecurityException) {
               linkUnavailable = true
             }
-          }) { Text("Open film maker's guidance") }
+          }) { Text(res.getString(R.string.open_film_maker_s_guidance)) }
         }
-        if (linkUnavailable) Text("No app is available to open this link.", color = MaterialTheme.colorScheme.error)
+        if (linkUnavailable) Text(res.getString(R.string.no_app_is_available_to_open_this_link), color = MaterialTheme.colorScheme.error)
       }
     },
-    confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } }
+    confirmButton = { TextButton(onClick = onDismiss) { Text(res.getString(R.string.done)) } }
   )
 }

@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -43,25 +44,26 @@ fun ExposureAdjustmentsDialog(
   onReset: () -> Unit,
   onDismiss: () -> Unit
 ) {
+  val res = androidx.compose.ui.platform.LocalContext.current.resources
   var filterText by rememberSaveable { mutableStateOf(formatExposureInput(filterStops)) }
   LaunchedEffect(filterStops) { filterText = formatExposureInput(filterStops) }
   val filterValue = parseExposureInput(filterText)
   val validFilter = filterValue != null && filterValue in 0.0..16.0
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text("Exposure adjustments") },
+    title = { Text(res.getString(R.string.exposure_adjustments)) },
     text = {
       Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Exposure compensation", style = MaterialTheme.typography.titleMedium)
-        Text("Positive values give more exposure. Adjust in ⅓-stop steps.", style = MaterialTheme.typography.bodyMedium)
+        Text(res.getString(R.string.exposure_compensation), style = MaterialTheme.typography.titleMedium)
+        Text(res.getString(R.string.positive_values_give_more_exposure_adjust_in_stop_steps), style = MaterialTheme.typography.bodyMedium)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
           IconButton(enabled = exposureCompensation > -3.0, onClick = {
             onCompensationChanged(((exposureCompensation * 3).roundToInt() - 1).coerceAtLeast(-9) / 3.0)
-          }) { Icon(Icons.Default.Remove, contentDescription = "Decrease exposure compensation") }
+          }) { Icon(Icons.Default.Remove, contentDescription = res.getString(R.string.decrease_exposure_compensation)) }
           Text(formatCompensation(exposureCompensation), style = MaterialTheme.typography.titleLarge)
           IconButton(enabled = exposureCompensation < 3.0, onClick = {
             onCompensationChanged(((exposureCompensation * 3).roundToInt() + 1).coerceAtMost(9) / 3.0)
-          }) { Icon(Icons.Default.Add, contentDescription = "Increase exposure compensation") }
+          }) { Icon(Icons.Default.Add, contentDescription = res.getString(R.string.increase_exposure_compensation)) }
         }
         OutlinedTextField(
           value = filterText,
@@ -69,28 +71,28 @@ fun ExposureAdjustmentsDialog(
             filterText = text
             parseExposureInput(text)?.takeIf { it in 0.0..16.0 }?.let(onFilterStopsChanged)
           },
-          label = { Text("Filter strength (stops)") },
+          label = { Text(res.getString(R.string.filter_strength_stops)) },
           singleLine = true,
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
           isError = !validFilter,
-          supportingText = { Text(if (validFilter) "Enter light lost to the filter: for example, 3 for an ND8 filter." else "Enter a filter strength from 0 to 16 stops.") }
+          supportingText = { Text(if (validFilter) res.getString(R.string.enter_light_lost_to_the_filter_for_example_3_for_an_nd8_fi) else res.getString(R.string.enter_a_filter_strength_from_0_to_16_stops)) }
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           listOf(0, 3, 6, 10).forEach { stops ->
             TextButton(onClick = {
               filterText = stops.toString()
               onFilterStopsChanged(stops.toDouble())
-            }, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (stops == 0) "No filter" else "$stops stops") }
+            }, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (stops == 0) res.getString(R.string.no_filter) else res.getString(R.string.stops, stops)) }
           }
         }
-        Text("Changes apply to the meter immediately. Film correction is applied after these adjustments.", style = MaterialTheme.typography.bodyMedium)
+        Text(res.getString(R.string.changes_apply_to_the_meter_immediately_film_correction_is), style = MaterialTheme.typography.bodyMedium)
         TextButton(onClick = {
           onReset()
           filterText = formatExposureInput(0.0)
-        }) { Text("Reset adjustments") }
+        }) { Text(res.getString(R.string.reset_adjustments)) }
       }
     },
-    confirmButton = { TextButton(onClick = onDismiss, enabled = validFilter) { Text("Done") } }
+    confirmButton = { TextButton(onClick = onDismiss, enabled = validFilter) { Text(res.getString(R.string.done)) } }
   )
 }
 

@@ -1,5 +1,6 @@
 package com.example.data
 
+import com.example.R
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -55,7 +56,7 @@ object RollExport {
         clipData = ClipData.newRawUri("Roll CSV", uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
       }
-      context.startActivity(Intent.createChooser(intent, "Share roll").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      context.startActivity(Intent.createChooser(intent, context.getString(R.string.share_roll)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
   }
 }

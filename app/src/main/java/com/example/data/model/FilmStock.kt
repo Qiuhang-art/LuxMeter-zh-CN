@@ -1,5 +1,6 @@
 package com.example.data.model
 
+import com.example.R
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import androidx.room.ColumnInfo
@@ -36,15 +37,17 @@ data class FilmStock(
 
   @get:Ignore
   val correctionLabel: String
-    get() = when {
-      !hasReciprocityProfile -> "Unknown correction"
-      isCustom -> "Your profile"
-      profile() == "Kodak/ColorPlus 200" -> "Short-exposure estimate"
-      profile() == "CineStill/50D" || profile() == "CineStill/400D" -> "Short-exposure guidance"
-      profile() == "CineStill/CineStill 800T" -> "Estimate"
-      profile() == "Kodak/Tri-X 400" -> "Manufacturer table · interpolation estimated"
-      sourceUrl != null -> "Manufacturer guidance"
-      else -> "Unknown correction"
+    get() = correctionLabel(null)
+
+  fun correctionLabel(res: android.content.res.Resources?): String = when {
+      !hasReciprocityProfile -> (res?.getString(R.string.unknown_correction) ?: "Unknown correction")
+      isCustom -> (res?.getString(R.string.your_profile) ?: "Your profile")
+      profile() == "Kodak/ColorPlus 200" -> (res?.getString(R.string.short_exposure_estimate) ?: "Short-exposure estimate")
+      profile() == "CineStill/50D" || profile() == "CineStill/400D" -> (res?.getString(R.string.short_exposure_guidance) ?: "Short-exposure guidance")
+      profile() == "CineStill/CineStill 800T" -> (res?.getString(R.string.estimate) ?: "Estimate")
+      profile() == "Kodak/Tri-X 400" -> (res?.getString(R.string.manufacturer_table_interpolation_estimated) ?: "Manufacturer table · interpolation estimated")
+      sourceUrl != null -> (res?.getString(R.string.manufacturer_guidance) ?: "Manufacturer guidance")
+      else -> (res?.getString(R.string.unknown_correction) ?: "Unknown correction")
     }
 
   @get:Ignore
@@ -98,31 +101,33 @@ data class FilmStock(
 
   @get:Ignore
   val rangeText: String
-    get() = when {
-      !hasReciprocityProfile -> "No timed correction supplied. You can record the settings you choose."
-      isCustom -> "Your t^$reciprocityFactor correction above ${reciprocityThresholdSec}s; the app limits timing to one day."
+    get() = rangeText(null)
+
+  fun rangeText(res: android.content.res.Resources?): String = when {
+      !hasReciprocityProfile -> (res?.getString(R.string.no_timed_correction_supplied_you_can_record_the_settings_y) ?: "No timed correction supplied. You can record the settings you choose.")
+      isCustom -> (res?.getString(R.string.your_t_correction_above_s_the_app_limits_timing_to_one_day, reciprocityFactor, reciprocityThresholdSec) ?: "Your t^$reciprocityFactor correction above ${reciprocityThresholdSec}s; the app limits timing to one day.")
       else -> when (profile()) {
         "Ilford/HP5 Plus 400", "Ilford/Delta 3200", "Ilford/SFX 200", "Ilford/Ortho Plus",
         "Ilford/FP4 Plus", "Ilford/Delta 100", "Ilford/Delta 400", "Ilford/Pan F Plus", "Ilford/XP2 Super",
         "Kentmere/Pan 100", "Kentmere/Pan 400" ->
-          "No correction through 1s; manufacturer's power correction above 1s. App limit: one day."
+          (res?.getString(R.string.no_correction_through_1s_manufacturer_s_power_correction_a) ?: "No correction through 1s; manufacturer's power correction above 1s. App limit: one day.")
         "Kentmere/Pan 200", "Harman/Phoenix II 200", "Harman/Switch Azure 125" ->
-          "No correction from 1/10,000s to 1s; manufacturer's power correction above 1s. App limit: one day."
-        "Kodak/Tri-X 400" -> "Timed correction for 1/1000s–100s metered. Development changes may also be needed."
-        "CineStill/CineStill 800T" -> "Approximate t^1.3 above 1s. Bracket exposures; this is not a validated time table."
+          (res?.getString(R.string.no_correction_from_1_10_000s_to_1s_manufacturer_s_power_co) ?: "No correction from 1/10,000s to 1s; manufacturer's power correction above 1s. App limit: one day.")
+        "Kodak/Tri-X 400" -> (res?.getString(R.string.timed_correction_for_1_1000s_100s_metered_development_chan) ?: "Timed correction for 1/1000s–100s metered. Development changes may also be needed.")
+        "CineStill/CineStill 800T" -> (res?.getString(R.string.approximate_t_1_3_above_1s_bracket_exposures_this_is_not_a) ?: "Approximate t^1.3 above 1s. Bracket exposures; this is not a validated time table.")
         "Kodak/Portra 400", "Kodak/Gold 200", "Kodak/Ektar 100", "Kodak/Portra 160", "Kodak/Portra 800", "Kodak/UltraMax 400" ->
-          "No correction from 1/10,000s to 1s. Test longer exposures; no timed correction is published."
-        "Kodak/ColorPlus 200" -> "The app assumes ordinary exposure through 1s. Kodak supplies no reciprocity range; the source confirms ISO only. Longer timed correction is unavailable."
-        "Kodak/Ektachrome" -> "No correction from 1/10,000s to 10s in daylight with normal processing. Longer exposures need color-filter guidance."
-        "Kodak/T-MAX 100" -> "No correction from 1/1000s to 1/10s, between Kodak's published table points. Other exposures need its exposure and development table; longer timed correction is not included."
-        "Kodak/T-MAX 400" -> "No correction from 1/10,000s to 1s, between Kodak's published table points. Longer timed correction is not included; check its exposure and development table."
-        "CineStill/50D", "CineStill/400D" -> "Ordinary exposure through 1s, following CineStill's short-exposure guidance. Longer timed correction is not included; bracket and test exposures."
+          (res?.getString(R.string.no_correction_from_1_10_000s_to_1s_test_longer_exposures_n) ?: "No correction from 1/10,000s to 1s. Test longer exposures; no timed correction is published.")
+        "Kodak/ColorPlus 200" -> (res?.getString(R.string.the_app_assumes_ordinary_exposure_through_1s_kodak_supplie) ?: "The app assumes ordinary exposure through 1s. Kodak supplies no reciprocity range; the source confirms ISO only. Longer timed correction is unavailable.")
+        "Kodak/Ektachrome" -> (res?.getString(R.string.no_correction_from_1_10_000s_to_10s_in_daylight_with_norma) ?: "No correction from 1/10,000s to 10s in daylight with normal processing. Longer exposures need color-filter guidance.")
+        "Kodak/T-MAX 100" -> (res?.getString(R.string.no_correction_from_1_1000s_to_1_10s_between_kodak_s_publis) ?: "No correction from 1/1000s to 1/10s, between Kodak's published table points. Other exposures need its exposure and development table; longer timed correction is not included.")
+        "Kodak/T-MAX 400" -> (res?.getString(R.string.no_correction_from_1_10_000s_to_1s_between_kodak_s_publish) ?: "No correction from 1/10,000s to 1s, between Kodak's published table points. Longer timed correction is not included; check its exposure and development table.")
+        "CineStill/50D", "CineStill/400D" -> (res?.getString(R.string.ordinary_exposure_through_1s_following_cinestill_s_short_e) ?: "Ordinary exposure through 1s, following CineStill's short-exposure guidance. Longer timed correction is not included; bracket and test exposures.")
         "Foma/Fomapan 100", "Foma/Fomapan 200", "Foma/Fomapan 400", "Foma/Retropan 320", "Foma/Ortho 400" ->
-          "No correction from 1/1000s to 1/2s. Longer timed correction is not included; check Foma's exposure table."
-        "Fujifilm/Acros II" -> "No correction below 120s. At 120s and longer, consult Fujifilm's aperture-correction guidance; no timed correction is included."
-        "Fujifilm/Superia X-TRA 400" -> "No correction from 1/4000s to 2s. Longer exposures need Fujifilm's aperture guidance."
-        "Fujifilm/Velvia 50" -> "No correction from 1/4000s to 1s. Longer exposures need aperture and magenta-filter guidance."
-        else -> "No published correction is linked to this film."
+          (res?.getString(R.string.no_correction_from_1_1000s_to_1_2s_longer_timed_correction) ?: "No correction from 1/1000s to 1/2s. Longer timed correction is not included; check Foma's exposure table.")
+        "Fujifilm/Acros II" -> (res?.getString(R.string.no_correction_below_120s_at_120s_and_longer_consult_fujifi) ?: "No correction below 120s. At 120s and longer, consult Fujifilm's aperture-correction guidance; no timed correction is included.")
+        "Fujifilm/Superia X-TRA 400" -> (res?.getString(R.string.no_correction_from_1_4000s_to_2s_longer_exposures_need_fuj) ?: "No correction from 1/4000s to 2s. Longer exposures need Fujifilm's aperture guidance.")
+        "Fujifilm/Velvia 50" -> (res?.getString(R.string.no_correction_from_1_4000s_to_1s_longer_exposures_need_ape) ?: "No correction from 1/4000s to 1s. Longer exposures need aperture and magenta-filter guidance.")
+        else -> (res?.getString(R.string.no_published_correction_is_linked_to_this_film) ?: "No published correction is linked to this film.")
       }
     }
 
@@ -169,37 +174,37 @@ data class FilmStock(
     return result?.takeIf { it.isFinite() && it > 0.0 && it <= ExposureCalculator.MAX_EXPOSURE_SECONDS }
   }
 
-  fun reciprocityGuidance(rawSeconds: Double): String? {
-    if (!hasReciprocityProfile) return "Reciprocity correction is unknown for this film. Record your chosen settings manually; no timed recommendation is available."
+  fun reciprocityGuidance(rawSeconds: Double, res: android.content.res.Resources? = null): String? {
+    if (!hasReciprocityProfile) return (res?.getString(R.string.reciprocity_correction_is_unknown_for_this_film_record_you) ?: "Reciprocity correction is unknown for this film. Record your chosen settings manually; no timed recommendation is available.")
     if (!rawSeconds.isFinite() || rawSeconds <= 0.0 || rawSeconds > ExposureCalculator.MAX_EXPOSURE_SECONDS) {
-      return "Exposure is outside the supported range."
+      return (res?.getString(R.string.exposure_is_outside_the_supported_range) ?: "Exposure is outside the supported range.")
     }
     return when (profile()) {
       "Kodak/Portra 400", "Kodak/Gold 200", "Kodak/Ektar 100", "Kodak/Portra 160", "Kodak/Portra 800", "Kodak/UltraMax 400" ->
-        if (calculateCorrectedExposure(rawSeconds) == null) "Kodak provides no timed correction outside 1/10,000s–1s. Test and bracket exposures." else null
+        if (calculateCorrectedExposure(rawSeconds) == null) (res?.getString(R.string.kodak_provides_no_timed_correction_outside_1_10_000s_1s_te) ?: "Kodak provides no timed correction outside 1/10,000s–1s. Test and bracket exposures.") else null
       "Kodak/ColorPlus 200" ->
-        if (rawSeconds <= 1.0) "Short-exposure estimate: ordinary exposure is assumed through 1s; Kodak supplies no reciprocity range. The source confirms ISO only."
-        else "Kodak supplies no reciprocity range for ColorPlus 200. No timed recommendation is available above the app's assumed 1s limit."
+        if (rawSeconds <= 1.0) (res?.getString(R.string.short_exposure_estimate_ordinary_exposure_is_assumed_throu) ?: "Short-exposure estimate: ordinary exposure is assumed through 1s; Kodak supplies no reciprocity range. The source confirms ISO only.")
+        else (res?.getString(R.string.kodak_supplies_no_reciprocity_range_for_colorplus_200_no_t) ?: "Kodak supplies no reciprocity range for ColorPlus 200. No timed recommendation is available above the app's assumed 1s limit.")
       "Kodak/Ektachrome", "Kodak/T-MAX 100", "Kodak/T-MAX 400", "Ilford/FP4 Plus", "Ilford/Delta 100",
       "Ilford/Delta 400", "Ilford/Pan F Plus", "Ilford/XP2 Super", "Kentmere/Pan 100", "Kentmere/Pan 400",
       "CineStill/50D", "CineStill/400D", "Foma/Fomapan 100", "Fujifilm/Acros II",
       "Foma/Fomapan 200", "Foma/Fomapan 400", "Foma/Retropan 320", "Foma/Ortho 400",
       "Ilford/SFX 200", "Ilford/Ortho Plus", "Kentmere/Pan 200", "Harman/Phoenix II 200", "Harman/Switch Azure 125" ->
-        if (calculateCorrectedExposure(rawSeconds) == null) rangeText else null
+        if (calculateCorrectedExposure(rawSeconds) == null) rangeText(res) else null
       "Fujifilm/Superia X-TRA 400" ->
-        if (calculateCorrectedExposure(rawSeconds) == null) "Outside Fujifilm's uncorrected 1/4000s–2s range. Use its aperture correction table; no timed correction is supplied." else null
+        if (calculateCorrectedExposure(rawSeconds) == null) (res?.getString(R.string.outside_fujifilm_s_uncorrected_1_4000s_2s_range_use_its_ap) ?: "Outside Fujifilm's uncorrected 1/4000s–2s range. Use its aperture correction table; no timed correction is supplied.") else null
       "Fujifilm/Velvia 50" ->
-        if (calculateCorrectedExposure(rawSeconds) == null) "Outside Fujifilm's uncorrected 1/4000s–1s range. Long exposures need its aperture and magenta-filter corrections; 64s is not recommended." else null
+        if (calculateCorrectedExposure(rawSeconds) == null) (res?.getString(R.string.outside_fujifilm_s_uncorrected_1_4000s_1s_range_long_expos) ?: "Outside Fujifilm's uncorrected 1/4000s–1s range. Long exposures need its aperture and magenta-filter corrections; 64s is not recommended.") else null
       "CineStill/CineStill 800T" ->
-        if (calculateCorrectedExposure(rawSeconds) == null) "The estimated exposure exceeds the supported one-day limit."
-        else if (rawSeconds > 1.0) "Estimate using CineStill's t^1.3 guideline. Bracket exposures; color shifts are possible." else null
+        if (calculateCorrectedExposure(rawSeconds) == null) (res?.getString(R.string.the_estimated_exposure_exceeds_the_supported_one_day_limit) ?: "The estimated exposure exceeds the supported one-day limit.")
+        else if (rawSeconds > 1.0) (res?.getString(R.string.estimate_using_cinestill_s_t_1_3_guideline_bracket_exposur) ?: "Estimate using CineStill's t^1.3 guideline. Bracket exposures; color shifts are possible.") else null
       "Kodak/Tri-X 400" -> when {
-        calculateCorrectedExposure(rawSeconds) == null -> "Outside Kodak's supported timed-correction range (1/1000s–100s metered). Check its exposure and development table."
-        rawSeconds == 0.001 -> "Kodak specifies 10% more development at 1/1000s. No exposure correction is needed."
-        rawSeconds > 0.1 -> "Based on Kodak's time table; values between published points are estimates. Development adjustment is also required."
+        calculateCorrectedExposure(rawSeconds) == null -> (res?.getString(R.string.outside_kodak_s_supported_timed_correction_range_1_1000s_1) ?: "Outside Kodak's supported timed-correction range (1/1000s–100s metered). Check its exposure and development table.")
+        rawSeconds == 0.001 -> (res?.getString(R.string.kodak_specifies_10_more_development_at_1_1000s_no_exposure) ?: "Kodak specifies 10% more development at 1/1000s. No exposure correction is needed.")
+        rawSeconds > 0.1 -> (res?.getString(R.string.based_on_kodak_s_time_table_values_between_published_point) ?: "Based on Kodak's time table; values between published points are estimates. Development adjustment is also required.")
         else -> null
       }
-      else -> if (calculateCorrectedExposure(rawSeconds) == null) "No supported timed correction for this film and exposure." else null
+      else -> if (calculateCorrectedExposure(rawSeconds) == null) (res?.getString(R.string.no_supported_timed_correction_for_this_film_and_exposure) ?: "No supported timed correction for this film and exposure.") else null
     }
   }
 

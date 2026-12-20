@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.R
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -40,6 +41,7 @@ internal fun ExposureDial(
   onTick: () -> Unit = {},
   compact: Boolean = false
 ) {
+  val res = androidx.compose.ui.platform.LocalContext.current.resources
   val currentIndex by rememberUpdatedState(selectedIndex)
   val select by rememberUpdatedState(onSelect)
   val tick by rememberUpdatedState(onTick)
@@ -68,13 +70,13 @@ internal fun ExposureDial(
         onDragStarted = { dragIndex = currentIndex; distance = 0f },
         onDragStopped = { distance = 0f }
       ).semantics {
-        contentDescription = "$label dial"
+        contentDescription = res.getString(R.string.dial, label)
         stateDescription = values[selectedIndex]
         if (enabled) customActions = listOfNotNull(
-          if (selectedIndex > 0) CustomAccessibilityAction("Previous $label value") {
+          if (selectedIndex > 0) CustomAccessibilityAction(res.getString(R.string.previous_value, label)) {
             onSelect(selectedIndex - 1); onTick(); true
           } else null,
-          if (selectedIndex < values.lastIndex) CustomAccessibilityAction("Next $label value") {
+          if (selectedIndex < values.lastIndex) CustomAccessibilityAction(res.getString(R.string.next_value, label)) {
             onSelect(selectedIndex + 1); onTick(); true
           } else null
         )
@@ -90,7 +92,7 @@ internal fun ExposureDial(
       if (showNeighbours) Text(values.getOrNull(selectedIndex + 1).orEmpty(), style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    Text(if (compact) "Swipe ↔ · tap" else "Swipe to change · tap to choose", style = MaterialTheme.typography.labelSmall,
+    Text(if (compact) res.getString(R.string.swipe_tap) else res.getString(R.string.swipe_to_change_tap_to_choose), style = MaterialTheme.typography.labelSmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant)
   }
 }

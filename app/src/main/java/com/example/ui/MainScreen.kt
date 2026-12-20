@@ -1,5 +1,6 @@
 package com.example.ui
 
+import com.example.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,6 +42,7 @@ import com.example.ui.sunny16.Sunny16GuideScreen
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(viewModel: LightMeterViewModel = viewModel()) {
+  val res = androidx.compose.ui.platform.LocalContext.current.resources
   var selectedTab by rememberSaveable { mutableStateOf("meter") }
   var detail by rememberSaveable { mutableStateOf<String?>(null) }
   var returnToSettings by rememberSaveable { mutableStateOf(false) }
@@ -66,9 +68,9 @@ fun MainScreen(viewModel: LightMeterViewModel = viewModel()) {
       TopAppBar(
         title = {
           Text(when (detail) {
-            "settings", "camera_settings" -> "Settings"
-            "sunny16" -> "Sunny 16"
-            else -> if (selectedTab == "meter") "LuxMeter" else "Rolls"
+            "settings", "camera_settings" -> res.getString(R.string.settings)
+            "sunny16" -> res.getString(R.string.sunny_16)
+            else -> if (selectedTab == "meter") "LuxMeter" else res.getString(R.string.rolls)
           })
         },
         navigationIcon = {
@@ -77,14 +79,14 @@ fun MainScreen(viewModel: LightMeterViewModel = viewModel()) {
               detail = if (detail == "sunny16" && returnToSettings) "settings" else null
               returnToSettings = false
             }) {
-              Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+              Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = res.getString(R.string.back))
             }
           }
         },
         actions = {
           if (detail == null) {
             IconButton(onClick = { detail = "settings" }) {
-              Icon(Icons.Default.Settings, contentDescription = "Settings")
+              Icon(Icons.Default.Settings, contentDescription = res.getString(R.string.settings))
             }
           }
         },
@@ -98,13 +100,13 @@ fun MainScreen(viewModel: LightMeterViewModel = viewModel()) {
             selected = selectedTab == "meter",
             onClick = { selectedTab = "meter" },
             icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
-            label = { Text("Meter") }
+            label = { Text(res.getString(R.string.meter)) }
           )
           NavigationBarItem(
             selected = selectedTab == "rolls",
             onClick = { selectedTab = "rolls" },
             icon = { Icon(Icons.Default.CollectionsBookmark, contentDescription = null) },
-            label = { Text("Rolls") }
+            label = { Text(res.getString(R.string.rolls)) }
           )
         }
       }

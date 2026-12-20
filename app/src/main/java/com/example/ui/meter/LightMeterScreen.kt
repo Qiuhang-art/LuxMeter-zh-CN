@@ -1,5 +1,6 @@
 package com.example.ui.meter
 
+import com.example.R
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -65,7 +66,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.CameraFormat
-import com.example.data.model.processingLabel
+import com.example.processingLabel
 import com.example.sensor.DepthOfFieldCalculator
 import com.example.sensor.ExposureCalculator
 import com.example.ui.components.CameraViewfinder
@@ -90,6 +91,7 @@ fun LightMeterScreen(
   onOpenRolls: () -> Unit = {},
   onOpenCameraSetup: () -> Unit = {}
 ) {
+  val res = androidx.compose.ui.platform.LocalContext.current.resources
   val lifecycleOwner = LocalLifecycleOwner.current
   val compactViewfinderHeight = (LocalConfiguration.current.screenHeightDp - 700).coerceIn(160, 280)
   val view = LocalView.current
@@ -195,15 +197,15 @@ fun LightMeterScreen(
           contentPadding = PaddingValues(horizontal = 0.dp)
         ) {
           val sourceName = when (source) {
-            MeasurementSource.CAMERA -> "Camera"
-            MeasurementSource.SENSOR -> "Light sensor"
-            MeasurementSource.SUNNY_16 -> "Sunny 16"
+            MeasurementSource.CAMERA -> res.getString(R.string.camera_2)
+            MeasurementSource.SENSOR -> res.getString(R.string.light_sensor_2)
+            MeasurementSource.SUNNY_16 -> res.getString(R.string.sunny_16)
           }
           val stateName = when (status) {
-            ReadingStatus.WAITING -> if (hasReading) "Adjusting" else "Measuring"
-            ReadingStatus.UNAVAILABLE -> "Unavailable"
-            ReadingStatus.HELD -> if (source == MeasurementSource.SUNNY_16) "Estimate held" else "Held"
-            ReadingStatus.LIVE -> if (source == MeasurementSource.SUNNY_16) "Estimate" else "Live"
+            ReadingStatus.WAITING -> if (hasReading) res.getString(R.string.adjusting) else res.getString(R.string.measuring)
+            ReadingStatus.UNAVAILABLE -> res.getString(R.string.unavailable)
+            ReadingStatus.HELD -> if (source == MeasurementSource.SUNNY_16) res.getString(R.string.estimate_held) else res.getString(R.string.held)
+            ReadingStatus.LIVE -> if (source == MeasurementSource.SUNNY_16) res.getString(R.string.estimate) else res.getString(R.string.live)
           }
           Text("$sourceName · $stateName", color = MaterialTheme.colorScheme.onSurfaceVariant)
           Icon(Icons.Default.ExpandMore, contentDescription = null, modifier = Modifier.padding(start = 4.dp))
@@ -237,21 +239,21 @@ fun LightMeterScreen(
         ) {
           Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-              if (source == MeasurementSource.SENSOR) "Light reaching your phone" else "An estimate from the conditions",
+              if (source == MeasurementSource.SENSOR) res.getString(R.string.light_reaching_your_phone) else res.getString(R.string.an_estimate_from_the_conditions),
               style = MaterialTheme.typography.titleMedium
             )
             Text(
               if (source == MeasurementSource.SENSOR) {
-                if (hasReading) String.format(Locale.getDefault(), "%.0f lux", lux) else message ?: "Waiting for the light sensor"
+                if (hasReading) String.format(Locale.getDefault(), "%.0f lux", lux) else message ?: res.getString(R.string.waiting_for_the_light_sensor)
               } else {
-                if (hasReading) "Sunny 16 exposure ready" else "Choose the light and weather conditions."
+                if (hasReading) res.getString(R.string.sunny_16_exposure_ready) else res.getString(R.string.choose_the_light_and_weather_conditions)
               },
               style = MaterialTheme.typography.bodyLarge
             )
             if (source == MeasurementSource.SUNNY_16) {
-              TextButton(onClick = onOpenSunny16) { Text("Choose conditions") }
+              TextButton(onClick = onOpenSunny16) { Text(res.getString(R.string.choose_conditions)) }
             } else {
-              Text("Keep the phone's light sensor uncovered.", style = MaterialTheme.typography.bodyMedium)
+              Text(res.getString(R.string.keep_the_phone_s_light_sensor_uncovered), style = MaterialTheme.typography.bodyMedium)
             }
           }
         }
@@ -263,9 +265,9 @@ fun LightMeterScreen(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
       TextButton(onClick = { picker = "mode" }, contentPadding = PaddingValues(horizontal = 0.dp), enabled = !saving) {
         Text(when (mode) {
-          ExposureMode.APERTURE_PRIORITY -> "Choose aperture"
-          ExposureMode.SHUTTER_PRIORITY -> "Choose shutter"
-          ExposureMode.MANUAL_MATCH -> "Manual exposure"
+          ExposureMode.APERTURE_PRIORITY -> res.getString(R.string.choose_aperture)
+          ExposureMode.SHUTTER_PRIORITY -> res.getString(R.string.choose_shutter)
+          ExposureMode.MANUAL_MATCH -> res.getString(R.string.manual_exposure)
         })
         Icon(Icons.Default.ExpandMore, contentDescription = null)
       }
@@ -281,13 +283,13 @@ fun LightMeterScreen(
         enabled = !saving,
         onPickAperture = { picker = "aperture" },
         onPickShutter = { picker = "shutter" },
-        resultLabel = if (showMeteredOnly) "Metered shutter" else if (requiresBulb) "Bulb exposure" else null,
+        resultLabel = if (showMeteredOnly) res.getString(R.string.metered_shutter) else if (requiresBulb) res.getString(R.string.bulb_exposure) else null,
         apertureControl = {
-          ExposureDial("Aperture", apertureLabels, apertureIndex, !saving,
+          ExposureDial(res.getString(R.string.aperture), apertureLabels, apertureIndex, !saving,
             viewModel::setApertureIndex, { picker = "aperture" }, { viewModel.hapticManager.performDialClick(view) }, compactDials)
         },
         shutterControl = {
-          ExposureDial("Shutter", shutterLabels, shutterIndex, !saving,
+          ExposureDial(res.getString(R.string.shutter), shutterLabels, shutterIndex, !saving,
             viewModel::setShutterIndex, { picker = "shutter" }, { viewModel.hapticManager.performDialClick(view) }, compactDials)
         }
       )
@@ -295,20 +297,20 @@ fun LightMeterScreen(
       FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         TextButton(onClick = { showAdjustments = true }, enabled = !saving) {
           Icon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
-          Text("Exposure adjustments", Modifier.padding(start = 6.dp))
+          Text(res.getString(R.string.exposure_adjustments), Modifier.padding(start = 6.dp))
         }
         if (adjustmentsActive) {
-          TextButton(onClick = viewModel::resetExposureAdjustments, enabled = !saving) { Text("Reset adjustments") }
+          TextButton(onClick = viewModel::resetExposureAdjustments, enabled = !saving) { Text(res.getString(R.string.reset_adjustments)) }
         }
       }
       if (adjustmentsActive) {
         Text(
-          "Compensation ${formatCompensation(compensation)} · filter ${formatExposureInput(filterStops)} stops",
+          res.getString(R.string.compensation_filter_stops, formatCompensation(compensation), formatExposureInput(filterStops)),
           style = MaterialTheme.typography.bodyMedium
         )
         if (readingCurrent && mode == ExposureMode.APERTURE_PRIORITY) {
           Text(
-            "Scene ${sceneSeconds?.let(ExposureCalculator::formatSeconds) ?: "—"} · after adjustments ${adjustedSeconds?.let(ExposureCalculator::formatSeconds) ?: "—"} · film exposure ${correctedSeconds?.let(ExposureCalculator::formatSeconds) ?: "unavailable"}",
+            res.getString(R.string.scene_after_adjustments_film_exposure, sceneSeconds?.let(ExposureCalculator::formatSeconds) ?: "—", adjustedSeconds?.let(ExposureCalculator::formatSeconds) ?: "—", correctedSeconds?.let(ExposureCalculator::formatSeconds) ?: res.getString(R.string.unavailable_2)),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
           )
@@ -316,11 +318,11 @@ fun LightMeterScreen(
       }
 
       if (readingCurrent && exposureSupported && mode != ExposureMode.MANUAL_MATCH && evDelta != null && abs(evDelta) >= 0.15 && abs(evDelta) <= dialTolerance) {
-        Text("Closest dial setting · ${exposureBalanceLabel(evDelta)} target", style = MaterialTheme.typography.bodyMedium,
+        Text(res.getString(R.string.closest_dial_setting_target, exposureBalanceLabel(evDelta, res)), style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant)
       }
       if (readingCurrent && !exposureSupported && mode == ExposureMode.APERTURE_PRIORITY && adjustedSeconds != null) {
-        Text("Metered target ${ExposureCalculator.formatSeconds(adjustedSeconds)} · recommendation unavailable", style = MaterialTheme.typography.bodyMedium)
+        Text(res.getString(R.string.metered_target_recommendation_unavailable, ExposureCalculator.formatSeconds(adjustedSeconds)), style = MaterialTheme.typography.bodyMedium)
       }
       if (readingCurrent && exposureGuidance != null) {
         // The guidance carries the out-of-range warning, so it uses the error colour then.
@@ -329,7 +331,7 @@ fun LightMeterScreen(
             else MaterialTheme.colorScheme.onSurfaceVariant)
       }
       if (stock != null && (exposureGuidance != null || !exposureSupported)) {
-        TextButton(onClick = { showFilmDetails = true }) { Text("Film correction details") }
+        TextButton(onClick = { showFilmDetails = true }) { Text(res.getString(R.string.film_correction_details)) }
       }
       if (readingCurrent && rawSeconds != null && correctedSeconds != null && correctedSeconds >= 1.0) {
         Row(
@@ -338,14 +340,14 @@ fun LightMeterScreen(
           verticalAlignment = Alignment.CenterVertically
         ) {
           Column(Modifier.weight(1f)) {
-            Text((if (requiresBulb) "Use Bulb · " else "Exposure ") + ExposureCalculator.formatSeconds(correctedSeconds), style = MaterialTheme.typography.bodyMedium)
+            Text((if (requiresBulb) res.getString(R.string.use_bulb) else res.getString(R.string.exposure)) + ExposureCalculator.formatSeconds(correctedSeconds), style = MaterialTheme.typography.bodyMedium)
             if (correctedSeconds > rawSeconds) {
-              Text("${stock?.name} · metered ${ExposureCalculator.formatSeconds(rawSeconds)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+              Text(res.getString(R.string.metered, stock?.name, ExposureCalculator.formatSeconds(rawSeconds)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
           }
           TextButton(onClick = { viewModel.setShowTimerDialog(true) }) {
             Icon(Icons.Default.Timer, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text("Timer", Modifier.padding(start = 6.dp))
+            Text(res.getString(R.string.timer), Modifier.padding(start = 6.dp))
           }
         }
       }
@@ -359,32 +361,32 @@ fun LightMeterScreen(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(vertical = 10.dp)
       ) {
-        Text("Depth of field", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Icon(if (dofExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = if (dofExpanded) "Collapse depth of field" else "Expand depth of field")
+        Text(res.getString(R.string.depth_of_field), modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(if (dofExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = if (dofExpanded) res.getString(R.string.collapse_depth_of_field) else res.getString(R.string.expand_depth_of_field))
       }
       if (dofExpanded) {
         val dof = DepthOfFieldCalculator.calculate(focalLength.toDouble(), aperture, focusDistance, format)
-        Text("Focus at ${DepthOfFieldCalculator.formatDistance(focusDistance)}")
+        Text(res.getString(R.string.focus_at, DepthOfFieldCalculator.formatDistance(focusDistance)))
         Slider(
           value = focusDistance.toFloat().coerceIn(0.5f, 30f),
           onValueChange = { viewModel.setFocusDistance(it.toDouble()) },
           valueRange = 0.5f..30f,
-          modifier = Modifier.semantics { contentDescription = "Focus distance in metres" }
+          modifier = Modifier.semantics { contentDescription = res.getString(R.string.focus_distance_in_metres) }
         )
         Text(
-          "${DepthOfFieldCalculator.formatDistance(dof.nearMeters)} – ${DepthOfFieldCalculator.formatDistance(dof.farMeters)} in focus",
+          res.getString(R.string.in_focus, DepthOfFieldCalculator.formatDistance(dof.nearMeters), DepthOfFieldCalculator.formatDistance(dof.farMeters)),
           style = MaterialTheme.typography.titleMedium
         )
         TextButton(onClick = viewModel::setFocusToHyperfocal) {
-          Text("Focus at hyperfocal · ${DepthOfFieldCalculator.formatDistance(dof.hyperfocalMeters)}")
+          Text(res.getString(R.string.focus_at_hyperfocal, DepthOfFieldCalculator.formatDistance(dof.hyperfocalMeters)))
         }
       }
       TextButton(onClick = onOpenSunny16, contentPadding = PaddingValues(horizontal = 0.dp)) {
         Icon(Icons.Default.WbSunny, contentDescription = null, modifier = Modifier.size(18.dp))
-        Text("Estimate with Sunny 16", Modifier.padding(start = 8.dp))
+        Text(res.getString(R.string.estimate_with_sunny_16), Modifier.padding(start = 8.dp))
       }
       if (calibration != 0f) {
-        Text(String.format(Locale.getDefault(), "Calibration %+.1f EV", calibration), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(String.format(Locale.getDefault(), res.getString(R.string.calibration_1f_ev), calibration), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
       }
     }
   }
@@ -403,20 +405,20 @@ fun LightMeterScreen(
       ) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
           TextButton(onClick = { picker = "camera" }, enabled = ready && !saving) {
-            Text(cameraSetup?.name ?: "Camera setup")
+            Text(cameraSetup?.name ?: res.getString(R.string.camera_setup))
             Icon(Icons.Default.ExpandMore, contentDescription = null)
           }
           TextButton(onClick = onOpenRolls, enabled = !saving) {
             Text(when {
-              roll?.isFinished == true -> "$rollName · finished"
-              roll != null && frameCount >= roll!!.frameCapacity -> "$rollName · full"
-              else -> "$rollName · next frame ${frameCount + 1}"
+              roll?.isFinished == true -> res.getString(R.string.finished, rollName)
+              roll != null && frameCount >= roll!!.frameCapacity -> res.getString(R.string.full, rollName)
+              else -> res.getString(R.string.next_frame, rollName, frameCount + 1)
             })
           }
         }
         if (rollGuidance != null) {
           Text(rollGuidance, style = MaterialTheme.typography.bodyMedium)
-          TextButton(onClick = onOpenRolls, enabled = !saving) { Text("Open rolls") }
+          TextButton(onClick = onOpenRolls, enabled = !saving) { Text(res.getString(R.string.open_rolls)) }
         }
         Row(
           modifier = Modifier.fillMaxWidth(),
@@ -431,8 +433,8 @@ fun LightMeterScreen(
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
           ) {
             Column(Modifier.weight(1f)) {
-              Text(stock?.name ?: "Choose film", style = MaterialTheme.typography.titleSmall)
-              Text("EI $iso · ${processingLabel(pushStops)}", style = MaterialTheme.typography.bodyMedium)
+              Text(stock?.name ?: res.getString(R.string.choose_film), style = MaterialTheme.typography.titleSmall)
+              Text("EI $iso · ${res.processingLabel(pushStops)}", style = MaterialTheme.typography.bodyMedium)
             }
             Icon(Icons.Default.ExpandMore, contentDescription = null)
           }
@@ -472,7 +474,7 @@ fun LightMeterScreen(
           enabled = (held || status == ReadingStatus.LIVE) && !saving,
           modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)
         ) {
-          Text(if (held) "Resume metering" else "Hold reading")
+          Text(if (held) res.getString(R.string.resume_metering) else res.getString(R.string.hold_reading))
         }
         if (held && savedEntry == null) {
           OutlinedButton(
@@ -484,7 +486,7 @@ fun LightMeterScreen(
               CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
               Spacer(Modifier.size(8.dp))
             }
-            Text(if (saving) "Saving frame…" else "Save frame")
+            Text(if (saving) res.getString(R.string.saving_frame) else res.getString(R.string.save_frame))
           }
         }
         if ((!hasReading || !exposureSupported) && savedEntry == null) {
@@ -495,7 +497,7 @@ fun LightMeterScreen(
             },
             enabled = ready && !saving && canSaveRoll,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-          ) { Text("Record manual exposure") }
+          ) { Text(res.getString(R.string.record_manual_exposure)) }
         }
         savedEntry?.let { saved ->
           Row(
@@ -503,8 +505,8 @@ fun LightMeterScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
           ) {
-            Text("Frame ${saved.frameNumber} saved" + if (saved.isManual) " · manual" else "", modifier = Modifier.weight(1f))
-            TextButton(onClick = viewModel::undoLastSavedExposure, enabled = !saving) { Text("Undo") }
+            Text(res.getString(R.string.frame_saved, saved.frameNumber) + if (saved.isManual) res.getString(R.string.manual) else "", modifier = Modifier.weight(1f))
+            TextButton(onClick = viewModel::undoLastSavedExposure, enabled = !saving) { Text(res.getString(R.string.undo)) }
           }
           if (saved.isManual) {
             TextButton(
@@ -516,7 +518,7 @@ fun LightMeterScreen(
                 }
               },
               modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            ) { Text("Next manual frame") }
+            ) { Text(res.getString(R.string.next_manual_frame)) }
           }
         }
 
@@ -577,11 +579,11 @@ fun LightMeterScreen(
     val formats = CameraFormat.entries
     val focalLengths = (DepthOfFieldCalculator.getCommonFocalLengths(format) + focalLength).distinct().sorted()
     val labels = when (kind) {
-      "camera" -> listOf("Generic camera") + cameraSetups.map { it.name } + "Add camera…"
-      "source" -> listOf("Camera · frame metering", "Light sensor", "Sunny 16 · estimate")
+      "camera" -> listOf(res.getString(R.string.generic_camera)) + cameraSetups.map { it.name } + res.getString(R.string.add_camera)
+      "source" -> listOf(res.getString(R.string.camera_frame_metering), res.getString(R.string.light_sensor_2), res.getString(R.string.sunny_16_estimate))
       "format" -> formats.map { it.displayName }
       "lens" -> focalLengths.map { "$it mm" }
-      "mode" -> listOf("Choose aperture", "Choose shutter", "Manual exposure")
+      "mode" -> listOf(res.getString(R.string.choose_aperture), res.getString(R.string.choose_shutter), res.getString(R.string.manual_exposure))
       "aperture" -> apertureLabels
       else -> shutterLabels
     }
@@ -596,13 +598,13 @@ fun LightMeterScreen(
     }
     ValuePicker(
       title = when (kind) {
-        "camera" -> "Camera setup"
-        "source" -> "Metering source"
-        "format" -> "Film format"
-        "lens" -> "Lens focal length"
-        "mode" -> "Exposure control"
-        "aperture" -> "Aperture"
-        else -> "Shutter speed"
+        "camera" -> res.getString(R.string.camera_setup)
+        "source" -> res.getString(R.string.metering_source)
+        "format" -> res.getString(R.string.film_format)
+        "lens" -> res.getString(R.string.lens_focal_length)
+        "mode" -> res.getString(R.string.exposure_control)
+        "aperture" -> res.getString(R.string.aperture)
+        else -> res.getString(R.string.shutter_speed)
       },
       labels = labels,
       selected = selected,
@@ -645,6 +647,7 @@ internal fun ExposureReadout(
   apertureControl: (@Composable () -> Unit)? = null,
   shutterControl: (@Composable () -> Unit)? = null
 ) {
+  val res = androidx.compose.ui.platform.LocalContext.current.resources
   val manual = mode == ExposureMode.MANUAL_MATCH
   val choosingAperture = mode == ExposureMode.APERTURE_PRIORITY
   BoxWithConstraints {
@@ -653,9 +656,9 @@ internal fun ExposureReadout(
       Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
           resultLabel ?: when {
-            manual -> "Exposure balance"
-            choosingAperture -> "Recommended shutter"
-            else -> "Recommended aperture"
+            manual -> res.getString(R.string.exposure_balance)
+            choosingAperture -> res.getString(R.string.recommended_shutter)
+            else -> res.getString(R.string.recommended_aperture)
           },
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -663,7 +666,7 @@ internal fun ExposureReadout(
         Text(
           when {
             !available -> "—"
-            manual -> exposureBalanceLabel(evDelta)
+            manual -> exposureBalanceLabel(evDelta, res)
             choosingAperture -> shutterLabel
             else -> apertureLabel
           },
@@ -678,13 +681,13 @@ internal fun ExposureReadout(
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (choosingAperture || manual) {
           if (apertureControl != null) apertureControl() else Column {
-            Text("Aperture", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(res.getString(R.string.aperture), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             FilledTonalButton(onClick = onPickAperture, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) { Text(apertureLabel) }
           }
         }
         if (!choosingAperture || manual) {
           if (shutterControl != null) shutterControl() else Column {
-            Text("Shutter", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(res.getString(R.string.shutter), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             FilledTonalButton(onClick = onPickShutter, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) { Text(shutterLabel) }
           }
         }
@@ -704,22 +707,23 @@ internal fun ExposureReadout(
   }
 }
 
-internal fun exposureBalanceLabel(delta: Double): String = when {
-  abs(delta) < 0.2 -> "Matched"
-  delta > 0 -> String.format(Locale.getDefault(), "%.1f stops under", abs(delta))
-  else -> String.format(Locale.getDefault(), "%.1f stops over", abs(delta))
+internal fun exposureBalanceLabel(delta: Double, res: android.content.res.Resources? = null): String = when {
+  abs(delta) < 0.2 -> (res?.getString(R.string.matched) ?: "Matched")
+  delta > 0 -> String.format(Locale.getDefault(), (res?.getString(R.string.label_1f_stops_under) ?: "%.1f stops under"), abs(delta))
+  else -> String.format(Locale.getDefault(), (res?.getString(R.string.label_1f_stops_over) ?: "%.1f stops over"), abs(delta))
 }
 
 @Composable
 internal fun HeldExposureSummary(iso: Int, apertureLabel: String, actualSeconds: Double?, manual: Boolean = false) {
-  val state = if (manual) "Manual exposure saved" else "Reading held"
-  val shutter = actualSeconds?.let(ExposureCalculator::formatSeconds) ?: "actual shutter not supplied"
+  val res = androidx.compose.ui.platform.LocalContext.current.resources
+  val state = if (manual) res.getString(R.string.manual_exposure_saved) else res.getString(R.string.reading_held)
+  val shutter = actualSeconds?.let(ExposureCalculator::formatSeconds) ?: res.getString(R.string.actual_shutter_not_supplied)
   val spokenShutter = actualSeconds?.let {
-    if (it < 1.0) "1 over ${kotlin.math.round(1.0 / it).toInt()} second" else "${formatExposureInput(it)} seconds"
-  } ?: "actual shutter not supplied"
+    if (it < 1.0) res.getString(R.string.label_1_over_second, kotlin.math.round(1.0 / it).toInt()) else res.getString(R.string.seconds, formatExposureInput(it))
+  } ?: res.getString(R.string.actual_shutter_not_supplied)
   Column(
     Modifier.fillMaxWidth().clearAndSetSemantics {
-      contentDescription = "$state. ISO $iso. Aperture ${apertureLabel.replace("f/", "f ")}. Shutter $spokenShutter."
+      contentDescription = res.getString(R.string.iso_aperture_shutter, state, iso, apertureLabel.replace("f/", "f "), spokenShutter)
       liveRegion = LiveRegionMode.Polite
     },
     verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -737,6 +741,7 @@ internal fun ValuePicker(
   onDismiss: () -> Unit,
   onSelect: (Int) -> Unit
 ) {
+  val res = androidx.compose.ui.platform.LocalContext.current.resources
   val firstVisible = (selected - 2).coerceIn(0, labels.lastIndex.coerceAtLeast(0))
   val listState = rememberLazyListState(initialFirstVisibleItemIndex = firstVisible)
   LaunchedEffect(selected, labels) {
@@ -755,13 +760,13 @@ internal fun ValuePicker(
           ) {
             ListItem(
               headlineContent = { Text(label) },
-              trailingContent = { if (index == selected) Icon(Icons.Default.Check, contentDescription = "Selected") },
+              trailingContent = { if (index == selected) Icon(Icons.Default.Check, contentDescription = res.getString(R.string.selected)) },
               colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent)
             )
           }
         }
       }
     },
-    confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } }
+    confirmButton = { TextButton(onClick = onDismiss) { Text(res.getString(R.string.done)) } }
   )
 }

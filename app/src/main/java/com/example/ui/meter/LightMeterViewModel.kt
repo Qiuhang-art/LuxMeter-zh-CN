@@ -1,5 +1,6 @@
 package com.example.ui.meter
 
+import com.example.R
 import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
@@ -51,6 +52,7 @@ class LightMeterViewModel @JvmOverloads constructor(
   application: Application,
   repositoryOverride: FilmRepository? = null
 ) : AndroidViewModel(application) {
+  private val res get() = getApplication<Application>().resources
 
   private val preferences = application.getSharedPreferences("meter_setup", Context.MODE_PRIVATE)
   private val deviceCalibration = application.getSharedPreferences("meter_device_calibration", Context.MODE_PRIVATE)
@@ -185,7 +187,7 @@ class LightMeterViewModel @JvmOverloads constructor(
   private val _currentRollId = MutableStateFlow(preferences.getString("roll_id", null) ?: UUID.randomUUID().toString())
   val currentRollId: StateFlow<String> = _currentRollId.asStateFlow()
 
-  private val _currentRollName = MutableStateFlow(preferences.getString("roll_name", null) ?: "Roll #1")
+  private val _currentRollName = MutableStateFlow(preferences.getString("roll_name", null) ?: res.getString(R.string.roll_1))
   val currentRollName: StateFlow<String> = _currentRollName.asStateFlow()
 
   private val _activeRollFrameCount = MutableStateFlow(0)
@@ -234,7 +236,7 @@ class LightMeterViewModel @JvmOverloads constructor(
       _selectedFormat.value
     )
     _focusDistanceMeters.value = dof.hyperfocalMeters
-    _userMessage.value = "Focus set to Hyperfocal: ${DepthOfFieldCalculator.formatDistance(dof.hyperfocalMeters)}"
+    _userMessage.value = res.getString(R.string.focus_set_to_hyperfocal, DepthOfFieldCalculator.formatDistance(dof.hyperfocalMeters))
   }
 
   fun getDofResult(): DofResult {
@@ -256,7 +258,7 @@ class LightMeterViewModel @JvmOverloads constructor(
     // The old backed-up offset cannot be identified as belonging to this phone.
     if (preferences.contains("calibration")) {
       if (preferences.getFloat("calibration", 0f) != 0f) {
-        _userMessage.value = "Calibration reset for this phone. Compare with a reference meter to recalibrate."
+        _userMessage.value = res.getString(R.string.calibration_reset_for_this_phone_compare_with_a_reference)
       }
       preferences.edit().remove("calibration").apply()
     }
@@ -290,7 +292,7 @@ class LightMeterViewModel @JvmOverloads constructor(
         persistSetup()
       } catch (error: Exception) {
         if (error is CancellationException) throw error
-        _userMessage.value = "Could not load your roll. Reopen the app before saving a frame."
+        _userMessage.value = res.getString(R.string.could_not_load_your_roll_reopen_the_app_before_saving_a_fr)
       }
     }
     viewModelScope.launch {
@@ -344,7 +346,7 @@ class LightMeterViewModel @JvmOverloads constructor(
         }
       } catch (error: Exception) {
         if (error is CancellationException) throw error
-        _userMessage.value = "Could not save your roll setup. Try again before closing the app."
+        _userMessage.value = res.getString(R.string.could_not_save_your_roll_setup_try_again_before_closing_th)
       }
     }
   }
@@ -376,9 +378,9 @@ class LightMeterViewModel @JvmOverloads constructor(
   fun getCurrentRollGuidance(): String? {
     val roll = _currentRoll.value ?: return null
     return when {
-      roll.isFinished -> "This roll is finished. Continue it or start a new roll to save frames."
-      roll.lastFrameNumber > 0 && !setupMatchesRoll(roll) -> "Choose or start a roll for this camera and film before saving."
-      roll.lastFrameNumber >= roll.frameCapacity -> "This roll is full. Start a new roll or update its capacity."
+      roll.isFinished -> res.getString(R.string.this_roll_is_finished_continue_it_or_start_a_new_roll_to_s)
+      roll.lastFrameNumber > 0 && !setupMatchesRoll(roll) -> res.getString(R.string.choose_or_start_a_roll_for_this_camera_and_film_before_sav)
+      roll.lastFrameNumber >= roll.frameCapacity -> res.getString(R.string.this_roll_is_full_start_a_new_roll_or_update_its_capacity)
       else -> null
     }
   }
@@ -427,7 +429,7 @@ class LightMeterViewModel @JvmOverloads constructor(
       if (!sensorManager.isLocked.value && meteringActive) {
         invalidateReading()
         _readingStatus.value = ReadingStatus.UNAVAILABLE
-        _readingMessage.value = "Light is below this sensor's measuring range."
+        _readingMessage.value = res.getString(R.string.light_is_below_this_sensor_s_measuring_range)
       }
       return
     }
@@ -448,7 +450,7 @@ class LightMeterViewModel @JvmOverloads constructor(
   private fun startSensor() {
     if (!sensorManager.start()) {
       _readingStatus.value = ReadingStatus.UNAVAILABLE
-      _readingMessage.value = "Light sensor unavailable. Use the camera or Sunny 16."
+      _readingMessage.value = res.getString(R.string.light_sensor_unavailable_use_the_camera_or_sunny_16)
     }
   }
 
@@ -576,18 +578,18 @@ class LightMeterViewModel @JvmOverloads constructor(
 
   fun getExposureGuidance(): String? {
     val raw = getRawShutterSeconds()
-    val film = _selectedFilmStock.value?.reciprocityGuidance(raw ?: availableShutterSeconds[_selectedShutterIndex.value])
+    val film = _selectedFilmStock.value?.reciprocityGuidance(raw ?: availableShutterSeconds[_selectedShutterIndex.value], res)
     val camera = _currentCameraSetup.value
     val limit = when {
       raw != null && !isWithinDialTolerance() && _exposureMode.value != ExposureMode.MANUAL_MATCH ->
-        if (camera == null) "Outside the selectable exposure range. Change aperture, shutter or filter."
-        else "Outside ${camera.name}'s exposure range. Change aperture or shutter, or use a filter."
+        if (camera == null) res.getString(R.string.outside_the_selectable_exposure_range_change_aperture_shut)
+        else res.getString(R.string.outside_s_exposure_range_change_aperture_or_shutter_or_use, camera.name)
       camera != null && raw != null && getCorrectedShutterSeconds() == null &&
         (_selectedFilmStock.value == null || _selectedFilmStock.value?.calculateCorrectedExposure(raw) != null) ->
-        "This duration is not on ${camera.name}'s shutter dial. Enable Bulb in the camera setup or choose another aperture."
+        res.getString(R.string.this_duration_is_not_on_s_shutter_dial_enable_bulb_in_the, camera.name)
       _exposureMode.value == ExposureMode.APERTURE_PRIORITY && raw == null ->
-        if (getFilteredMeteredSeconds() == null) "Exposure is outside the supported one-day range."
-        else "No shutter setting supports this film profile. Choose another aperture or camera setting."
+        if (getFilteredMeteredSeconds() == null) res.getString(R.string.exposure_is_outside_the_supported_one_day_range)
+        else res.getString(R.string.no_shutter_setting_supports_this_film_profile_choose_anoth)
       else -> null
     }
     return listOfNotNull(limit, film).takeIf { it.isNotEmpty() }?.joinToString("\n")
@@ -694,7 +696,7 @@ class LightMeterViewModel @JvmOverloads constructor(
           abs(log2(availableShutterSeconds[it]) - log2(seconds))
         }
         if (wasAperture && seconds > availableShutterSeconds.last()) {
-          _userMessage.value = "This exposure exceeds the selectable shutter range. Use aperture priority and the timer."
+          _userMessage.value = res.getString(R.string.this_exposure_exceeds_the_selectable_shutter_range_use_ape)
         }
       }
     }
@@ -850,10 +852,10 @@ class LightMeterViewModel @JvmOverloads constructor(
       try {
         rollWrites.withLock {
           val roll = repository.getRoll(rollId)
-          if (roll == null) { _userMessage.value = "This roll no longer exists."; return@withLock }
-          if (roll.isFinished) { _userMessage.value = "Reopen this roll before adding a shot."; return@withLock }
+          if (roll == null) { _userMessage.value = res.getString(R.string.this_roll_no_longer_exists); return@withLock }
+          if (roll.isFinished) { _userMessage.value = res.getString(R.string.reopen_this_roll_before_adding_a_shot); return@withLock }
           val lastFrame = maxOf(roll.lastFrameNumber, repository.getLatestEntryForRoll(rollId)?.frameNumber ?: 0)
-          if (lastFrame >= roll.frameCapacity) { _userMessage.value = "This roll is full. Update its frame capacity before adding a shot."; return@withLock }
+          if (lastFrame >= roll.frameCapacity) { _userMessage.value = res.getString(R.string.this_roll_is_full_update_its_frame_capacity_before_adding); return@withLock }
           val camera = roll.cameraSetupId?.let { repository.getCameraSetup(it) }
           if (photoUri != null) {
             try { photoName = photos.importPhoto(photoUri) }
@@ -877,11 +879,11 @@ class LightMeterViewModel @JvmOverloads constructor(
           updateCurrentRollProgress(updated)
           _manualSavedEntry.value = entry.copy(id = id)
         }
-        if (photoFailed && committed) _userMessage.value = "Shot saved without a photo. Open the shot to add it again."
+        if (photoFailed && committed) _userMessage.value = res.getString(R.string.shot_saved_without_a_photo_open_the_shot_to_add_it_again)
       } catch (error: Exception) {
         if (!committed) deleteUnusedPhoto(photoName)
         if (error is CancellationException) throw error
-        _userMessage.value = "Shot was not saved. Your details are kept; try again."
+        _userMessage.value = res.getString(R.string.shot_was_not_saved_your_details_are_kept_try_again)
       } finally { _isSaving.value = false }
     }
   }
@@ -906,11 +908,11 @@ class LightMeterViewModel @JvmOverloads constructor(
           updateCurrentRollProgress(updated)
           _manualSavedEntry.value = null
           deleteUnusedPhoto(entry.photoFileName)
-          _userMessage.value = "Frame ${entry.frameNumber} removed."
+          _userMessage.value = res.getString(R.string.frame_removed, entry.frameNumber)
         }
       } catch (error: Exception) {
         if (error is CancellationException) throw error
-        _userMessage.value = "Could not undo the saved shot. Try again."
+        _userMessage.value = res.getString(R.string.could_not_undo_the_saved_shot_try_again)
       } finally { _isSaving.value = false }
     }
   }
@@ -939,10 +941,10 @@ class LightMeterViewModel @JvmOverloads constructor(
   ) {
     val roll = _currentRoll.value ?: return
     getCurrentRollGuidance()?.let { _userMessage.value = it; return }
-    if (notes.length > 5000) { _userMessage.value = "Keep frame notes within 5,000 characters."; return }
-    if (roll.isFinished) { _userMessage.value = "Continue this roll or start a new one before saving."; return }
+    if (notes.length > 5000) { _userMessage.value = res.getString(R.string.keep_frame_notes_within_5_000_characters); return }
+    if (roll.isFinished) { _userMessage.value = res.getString(R.string.continue_this_roll_or_start_a_new_one_before_saving); return }
     val nextFrame = _activeRollFrameCount.value + 1
-    if (nextFrame > roll.frameCapacity) { _userMessage.value = "This roll is full. Start a new roll or update its frame capacity."; return }
+    if (nextFrame > roll.frameCapacity) { _userMessage.value = res.getString(R.string.this_roll_is_full_start_a_new_roll_or_update_its_frame_cap); return }
     val stock = _selectedFilmStock.value
     val ev100 = if (manual && _readingStatus.value != ReadingStatus.HELD) Double.NaN else computeEv100()
     val entry = FilmLogEntry(
@@ -991,11 +993,11 @@ class LightMeterViewModel @JvmOverloads constructor(
           _savedEntry.value = withPhoto.copy(id = id)
         }
         persistSetup()
-        if (photoFailed) _userMessage.value = "Frame saved without a photo. Open the frame to add it again."
+        if (photoFailed) _userMessage.value = res.getString(R.string.frame_saved_without_a_photo_open_the_frame_to_add_it_again)
       } catch (error: Exception) {
         if (!committed) deleteUnusedPhoto(photoName)
         if (error is CancellationException) throw error
-        _userMessage.value = "Frame was not saved. Try again."
+        _userMessage.value = res.getString(R.string.frame_was_not_saved_try_again)
       } finally {
         _isSaving.value = false
       }
@@ -1017,10 +1019,10 @@ class LightMeterViewModel @JvmOverloads constructor(
           deleteUnusedPhoto(entry.photoFileName)
         }
         persistSetup()
-        _userMessage.value = "Frame ${entry.frameNumber} removed."
+        _userMessage.value = res.getString(R.string.frame_removed, entry.frameNumber)
       } catch (error: Exception) {
         if (error is CancellationException) throw error
-        _userMessage.value = "Could not undo the saved frame. Try again."
+        _userMessage.value = res.getString(R.string.could_not_undo_the_saved_frame_try_again)
       } finally {
         _isSaving.value = false
       }
@@ -1043,10 +1045,10 @@ class LightMeterViewModel @JvmOverloads constructor(
       try {
         rollWrites.withLock {
           if (film != null && repository.getFilmStock(film.id) == null) {
-            _userMessage.value = "This film no longer exists. Choose another film."; return@withLock
+            _userMessage.value = res.getString(R.string.this_film_no_longer_exists_choose_another_film); return@withLock
           }
           if (camera != null && repository.getCameraSetup(camera.id) == null) {
-            _userMessage.value = "This camera setup no longer exists. Choose another camera."; return@withLock
+            _userMessage.value = res.getString(R.string.this_camera_setup_no_longer_exists_choose_another_camera); return@withLock
           }
           val roll = FilmRoll(
             id = UUID.randomUUID().toString(), name = name.trim(), filmStockId = film?.id,
@@ -1056,11 +1058,11 @@ class LightMeterViewModel @JvmOverloads constructor(
           )
           repository.saveRoll(roll)
           _createdRollId.value = roll.id
-          _userMessage.value = "Created ${roll.name}. Add a shot to start its log."
+          _userMessage.value = res.getString(R.string.created_add_a_shot_to_start_its_log, roll.name)
         }
       } catch (error: Exception) {
         if (error is CancellationException) throw error
-        _userMessage.value = "Could not create the roll. Your choices are kept; try again."
+        _userMessage.value = res.getString(R.string.could_not_create_the_roll_your_choices_are_kept_try_again)
       } finally { _isSaving.value = false }
     }
   }
@@ -1077,7 +1079,7 @@ class LightMeterViewModel @JvmOverloads constructor(
     val iso = if (keepChosenEi) activeIso else _selectedFilmStock.value?.isoForPush(pushStops)
       ?: if (pushStops == 0) activeIso else return
     _currentRollId.value = UUID.randomUUID().toString()
-    _currentRollName.value = rollName.trim().ifEmpty { "New roll" }
+    _currentRollName.value = rollName.trim().ifEmpty { res.getString(R.string.new_roll) }
     _activeRollFrameCount.value = 0
     _savedEntry.value = null
     _customIso.value = iso
@@ -1087,7 +1089,7 @@ class LightMeterViewModel @JvmOverloads constructor(
     _filterStops.value = 0.0
     recalculateForMode()
     persistSetup()
-    _userMessage.value = "Started new roll: $rollName"
+    _userMessage.value = res.getString(R.string.started_new_roll, rollName)
   }
 
   fun continueRoll(id: String) {
@@ -1122,7 +1124,7 @@ class LightMeterViewModel @JvmOverloads constructor(
         }
       } catch (error: Exception) {
         if (error is CancellationException) throw error
-        _userMessage.value = "Could not continue this roll. Try again."
+        _userMessage.value = res.getString(R.string.could_not_continue_this_roll_try_again)
       } finally { _isSaving.value = false }
     }
   }
@@ -1140,10 +1142,10 @@ class LightMeterViewModel @JvmOverloads constructor(
           _savedEntry.value = null
           persistSetup()
         }
-        _userMessage.value = "Finished ${roll.name}. Your frames are kept."
+        _userMessage.value = res.getString(R.string.finished_your_frames_are_kept, roll.name)
       } catch (error: Exception) {
         if (error is CancellationException) throw error
-        _userMessage.value = "Could not finish the roll. Try again."
+        _userMessage.value = res.getString(R.string.could_not_finish_the_roll_try_again)
       } finally { _isSaving.value = false }
     }
   }
@@ -1162,7 +1164,7 @@ class LightMeterViewModel @JvmOverloads constructor(
           val highest = repository.getLatestEntryForRoll(roll.id)?.frameNumber ?: 0
           val count = lastFrameNumber ?: _activeRollFrameCount.value
           if (count < highest || (capacity ?: roll.frameCapacity) < count) {
-            _userMessage.value = "The frame count and capacity must include your saved frames."
+            _userMessage.value = res.getString(R.string.the_frame_count_and_capacity_must_include_your_saved_frame)
             return@withLock
           }
           val updated = rollFromSetup(_currentRoll.value).copy(lastFrameNumber = count, frameCapacity = capacity ?: roll.frameCapacity)
@@ -1173,7 +1175,7 @@ class LightMeterViewModel @JvmOverloads constructor(
         }
       } catch (error: Exception) {
         if (error is CancellationException) throw error
-        _userMessage.value = "Could not update the roll. Try again."
+        _userMessage.value = res.getString(R.string.could_not_update_the_roll_try_again)
       } finally { _isSaving.value = false }
     }
   }
@@ -1186,10 +1188,10 @@ class LightMeterViewModel @JvmOverloads constructor(
         repository.updateLogNotes(id, notes)
         if (_savedEntry.value?.id == id) _savedEntry.value = _savedEntry.value?.copy(notes = notes)
         if (_manualSavedEntry.value?.id == id) _manualSavedEntry.value = _manualSavedEntry.value?.copy(notes = notes)
-        _userMessage.value = "Frame note saved."
+        _userMessage.value = res.getString(R.string.frame_note_saved)
       } catch (error: Exception) {
         if (error is CancellationException) throw error
-        _userMessage.value = "Could not save the note. Try again."
+        _userMessage.value = res.getString(R.string.could_not_save_the_note_try_again)
       } finally { _isSaving.value = false }
     }
   }
@@ -1203,19 +1205,19 @@ class LightMeterViewModel @JvmOverloads constructor(
       try {
         rollWrites.withLock {
           val entry = repository.getLogEntry(id)
-          if (entry == null) { _userMessage.value = "This shot no longer exists."; return@withLock }
+          if (entry == null) { _userMessage.value = res.getString(R.string.this_shot_no_longer_exists); return@withLock }
           newName = uri?.let { photos.importPhoto(it) }
           repository.updateLogPhoto(id, newName)
           committed = true
           if (_savedEntry.value?.id == id) _savedEntry.value = _savedEntry.value?.copy(photoFileName = newName)
           if (_manualSavedEntry.value?.id == id) _manualSavedEntry.value = _manualSavedEntry.value?.copy(photoFileName = newName)
           deleteUnusedPhoto(entry.photoFileName)
-          _userMessage.value = if (uri == null) "Photo removed." else "Photo saved."
+          _userMessage.value = if (uri == null) res.getString(R.string.photo_removed) else res.getString(R.string.photo_saved)
         }
       } catch (error: Exception) {
         if (!committed) deleteUnusedPhoto(newName)
         if (error is CancellationException) throw error
-        _userMessage.value = "Could not change the photo. The previous photo is kept."
+        _userMessage.value = res.getString(R.string.could_not_change_the_photo_the_previous_photo_is_kept)
       } finally { _isSaving.value = false }
     }
   }
@@ -1249,7 +1251,7 @@ class LightMeterViewModel @JvmOverloads constructor(
     viewModelScope.launch {
       try {
         val camera = id?.let { repository.getCameraSetup(it) }
-        if (id != null && camera == null) { _userMessage.value = "Camera setup no longer exists."; return@launch }
+        if (id != null && camera == null) { _userMessage.value = res.getString(R.string.camera_setup_no_longer_exists); return@launch }
         applyCameraSetup(camera)
         _exposureCompensation.value = 0.0
         _filterStops.value = 0.0
@@ -1257,7 +1259,7 @@ class LightMeterViewModel @JvmOverloads constructor(
         persistSetup()
       } catch (error: Exception) {
         if (error is CancellationException) throw error
-        _userMessage.value = "Could not load this camera setup. Try again."
+        _userMessage.value = res.getString(R.string.could_not_load_this_camera_setup_try_again)
       } finally { _isSaving.value = false }
     }
   }
@@ -1278,7 +1280,7 @@ class LightMeterViewModel @JvmOverloads constructor(
         _cameraSetupSavedId.value = id
       } catch (error: Exception) {
         if (error is CancellationException) throw error
-        _userMessage.value = "Camera was not saved. Try again."
+        _userMessage.value = res.getString(R.string.camera_was_not_saved_try_again)
       } finally { _isSavingCameraSetup.value = false; _isSaving.value = false }
     }
   }
@@ -1299,7 +1301,7 @@ class LightMeterViewModel @JvmOverloads constructor(
         }
       } catch (error: Exception) {
         if (error is CancellationException) throw error
-        _userMessage.value = "Could not delete the frame. Try again."
+        _userMessage.value = res.getString(R.string.could_not_delete_the_frame_try_again)
       } finally {
         _isSaving.value = false
       }
@@ -1317,14 +1319,14 @@ class LightMeterViewModel @JvmOverloads constructor(
           if (_manualSavedEntry.value?.rollId == rollId) _manualSavedEntry.value = null
           if (_currentRollId.value == rollId) {
             _isSaving.value = false
-            startNewRoll("New Roll")
+            startNewRoll(res.getString(R.string.new_roll_2))
             _isSaving.value = true
           }
           photoNames.forEach { deleteUnusedPhoto(it) }
         }
       } catch (error: Exception) {
         if (error is CancellationException) throw error
-        _userMessage.value = "Could not delete the roll. Try again."
+        _userMessage.value = res.getString(R.string.could_not_delete_the_roll_try_again)
       } finally {
         _isSaving.value = false
       }
@@ -1337,7 +1339,7 @@ class LightMeterViewModel @JvmOverloads constructor(
       stock.type !in listOf("Color Negative", "Black & White", "Color Slide", "Tungsten Cine") ||
       (stock.hasReciprocityProfile && (!stock.reciprocityFactor.isFinite() || stock.reciprocityFactor < 1.0 ||
         ExposureCalculator.SHUTTER_SECONDS.max().pow(stock.reciprocityFactor) > ExposureCalculator.MAX_EXPOSURE_SECONDS))) {
-      _userMessage.value = "Enter a film name, valid ISO and type, and a supported correction profile."
+      _userMessage.value = res.getString(R.string.enter_a_film_name_valid_iso_and_type_and_a_supported_corre)
       return
     }
     _isAddingFilm.value = true
@@ -1345,10 +1347,10 @@ class LightMeterViewModel @JvmOverloads constructor(
     viewModelScope.launch {
       try {
         _filmAddedId.value = repository.insertStock(stock).toInt()
-        _userMessage.value = "Added stock: ${stock.name}"
+        _userMessage.value = res.getString(R.string.added_stock, stock.name)
       } catch (error: Exception) {
         if (error is CancellationException) throw error
-        _userMessage.value = "Could not add the film. Try again."
+        _userMessage.value = res.getString(R.string.could_not_add_the_film_try_again)
       } finally {
         _isAddingFilm.value = false
       }
@@ -1364,7 +1366,7 @@ class LightMeterViewModel @JvmOverloads constructor(
       try {
         // An unfinished roll with frames would lose its film profile and meter without correction.
         if (repository.allRolls.first().any { it.filmStockId == id && !it.isFinished && it.lastFrameNumber > 0 }) {
-          _userMessage.value = "This film is loaded in an unfinished roll. Finish that roll before deleting the film."
+          _userMessage.value = res.getString(R.string.this_film_is_loaded_in_an_unfinished_roll_finish_that_roll)
           return@launch
         }
         repository.deleteStock(id)
@@ -1375,7 +1377,7 @@ class LightMeterViewModel @JvmOverloads constructor(
         }
       } catch (error: Exception) {
         if (error is CancellationException) throw error
-        _userMessage.value = "Could not delete the film. Try again."
+        _userMessage.value = res.getString(R.string.could_not_delete_the_film_try_again)
       } finally { _isSaving.value = false }
     }
   }

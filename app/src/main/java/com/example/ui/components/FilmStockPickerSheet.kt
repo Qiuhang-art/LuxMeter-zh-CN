@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.R
+import com.example.filmLabel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -63,7 +65,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.model.FilmStock
-import com.example.data.model.processingLabel
+import com.example.processingLabel
 import com.example.sensor.ExposureCalculator
 import com.example.sensor.HapticManager
 
@@ -81,6 +83,7 @@ fun FilmStockPickerSheet(
   onAddCustomFilm: (() -> Unit)? = null,
   newFilmId: Int? = null
 ) {
+  val res = androidx.compose.ui.platform.LocalContext.current.resources
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   var showIsoMenu by rememberSaveable { mutableStateOf(false) }
   var detailsFilmId by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -104,7 +107,7 @@ fun FilmStockPickerSheet(
       "Slide" -> film.type == "Color Slide"
       else -> true
     }
-    matchesType && "${film.brand} ${film.name} ${film.iso}".contains(query.trim(), ignoreCase = true)
+    matchesType && "${film.brand} ${film.name} ${film.iso} ${res.filmLabel(film.type)}".contains(query.trim(), ignoreCase = true)
   }
   val visibleStocks = if (showAll) filteredStocks else filteredStocks.take(9)
 
@@ -126,8 +129,8 @@ fun FilmStockPickerSheet(
   ) {
     Column(Modifier.fillMaxWidth().fillMaxHeight(0.9f).padding(horizontal = 24.dp)) {
       Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("Film & speed", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
-        IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = "Close film picker") }
+        Text(res.getString(R.string.film_speed), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+        IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = res.getString(R.string.close_film_picker)) }
       }
       LazyVerticalGrid(
         columns = GridCells.Adaptive(96.dp * LocalDensity.current.fontScale),
@@ -138,22 +141,22 @@ fun FilmStockPickerSheet(
       ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
           Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("${stocks.size} film presets", style = MaterialTheme.typography.bodyMedium,
+            Text(res.getString(R.string.film_presets, stocks.size), style = MaterialTheme.typography.bodyMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (onAddCustomFilm != null) {
               OutlinedButton(onClick = onAddCustomFilm, modifier = Modifier.fillMaxWidth()) {
-                Text("Add custom film")
+                Text(res.getString(R.string.add_custom_film))
               }
             }
             TextField(
               value = query,
               onValueChange = { query = it; showAll = false },
-              modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Search films" },
-              placeholder = { Text("Search films") },
+              modifier = Modifier.fillMaxWidth().semantics { contentDescription = res.getString(R.string.search_films) },
+              placeholder = { Text(res.getString(R.string.search_films)) },
               leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
               trailingIcon = if (query.isNotEmpty()) ({
                 IconButton(onClick = { query = ""; showAll = false }) {
-                  Icon(Icons.Default.Close, contentDescription = "Clear film search")
+                  Icon(Icons.Default.Close, contentDescription = res.getString(R.string.clear_film_search))
                 }
               }) else null,
               singleLine = true,
@@ -170,7 +173,7 @@ fun FilmStockPickerSheet(
                 FilterChip(
                   selected = filmType == type,
                   onClick = { filmType = type; showAll = false },
-                  label = { Text(type) }
+                  label = { Text(res.filmLabel(type)) }
                 )
               }
             }
@@ -189,7 +192,7 @@ fun FilmStockPickerSheet(
                 }
               })
               .semantics {
-                contentDescription = "${film.brand} ${film.name} · ISO ${film.iso} · ${film.type} · ${film.correctionLabel}"
+                contentDescription = "${res.filmLabel(film.brand)} ${film.name} · ISO ${film.iso} · ${res.filmLabel(film.type)} · ${film.correctionLabel(res)}"
               },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -205,7 +208,7 @@ fun FilmStockPickerSheet(
               CartoonFilmRoll(stock = film, size = 76.dp, isSelected = selected)
               IconButton(onClick = { detailsFilmId = film.id },
                 modifier = Modifier.align(Alignment.TopEnd).size(40.dp)) {
-                Icon(Icons.Default.Info, contentDescription = "Details for ${film.name}",
+                Icon(Icons.Default.Info, contentDescription = res.getString(R.string.details_for, film.name),
                   tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
               }
               if (selected) {
@@ -217,7 +220,7 @@ fun FilmStockPickerSheet(
             }
             Text(film.name, style = MaterialTheme.typography.labelLarge,
               textAlign = TextAlign.Center)
-            Text("${film.brand} · ISO ${film.iso}", style = MaterialTheme.typography.bodySmall,
+            Text("${res.filmLabel(film.brand)} · ISO ${film.iso}", style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               textAlign = TextAlign.Center)
           }
@@ -225,13 +228,13 @@ fun FilmStockPickerSheet(
         if (filteredStocks.size > 9) {
           item(span = { GridItemSpan(maxLineSpan) }) {
             TextButton(onClick = { showAll = !showAll }, modifier = Modifier.fillMaxWidth()) {
-              Text(if (showAll) "Show fewer films" else "View all ${filteredStocks.size} films")
+              Text(if (showAll) res.getString(R.string.show_fewer_films) else res.getString(R.string.view_all_films, filteredStocks.size))
             }
           }
         }
         if (filteredStocks.isEmpty()) {
           item(span = { GridItemSpan(maxLineSpan) }) {
-            Text(if (stocks.isEmpty()) "Your film library is loading." else "No matching films",
+            Text(if (stocks.isEmpty()) res.getString(R.string.your_film_library_is_loading) else res.getString(R.string.no_matching_films),
               style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
               modifier = Modifier.padding(vertical = 20.dp))
           }
@@ -242,15 +245,15 @@ fun FilmStockPickerSheet(
             draftStock?.let {
               Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                  Text(if (it.name.startsWith(it.brand, ignoreCase = true)) it.name else "${it.brand} ${it.name}",
+                  Text(if (it.name.startsWith(it.brand, ignoreCase = true)) it.name else "${res.filmLabel(it.brand)} ${it.name}",
                     style = MaterialTheme.typography.titleMedium)
-                  Text("Box ISO ${it.iso} · ${it.type}", style = MaterialTheme.typography.bodyMedium,
+                  Text(res.getString(R.string.box_iso_2, it.iso, res.filmLabel(it.type)), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                  Text(it.correctionLabel, style = MaterialTheme.typography.labelMedium,
+                  Text(it.correctionLabel(res), style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 IconButton(onClick = { detailsFilmId = it.id }) {
-                  Icon(Icons.Default.Info, contentDescription = "Selected film details")
+                  Icon(Icons.Default.Info, contentDescription = res.getString(R.string.selected_film_details))
                 }
               }
             }
@@ -258,7 +261,7 @@ fun FilmStockPickerSheet(
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
           Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Push processing", style = MaterialTheme.typography.titleMedium)
+            Text(res.getString(R.string.push_processing), style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
               (0..4).forEach { stops ->
                 val quickIso = if (stops == 0) draftStock?.isoForPush(0) ?: draftIso else draftStock?.isoForPush(stops)
@@ -272,7 +275,7 @@ fun FilmStockPickerSheet(
                       draftPushStops = stops
                     }
                   },
-                  label = { Text(if (stops == 0) "Normal" else "+$stops") }
+                  label = { Text(if (stops == 0) res.getString(R.string.normal) else "+$stops") }
                 )
               }
             }
@@ -280,22 +283,22 @@ fun FilmStockPickerSheet(
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
           Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Meter at EI $draftIso", style = MaterialTheme.typography.titleLarge)
-            Text(if (draftPushStops == null) processingLabel(null) else "Ask lab: ${processingLabel(draftPushStops)}",
+            Text(res.getString(R.string.meter_at_ei, draftIso), style = MaterialTheme.typography.titleLarge)
+            Text(if (draftPushStops == null) res.processingLabel(null) else res.getString(R.string.ask_lab, res.processingLabel(draftPushStops)),
               style = MaterialTheme.typography.bodyMedium)
-            Text("Development applies to the whole roll.", style = MaterialTheme.typography.bodyMedium,
+            Text(res.getString(R.string.development_applies_to_the_whole_roll), style = MaterialTheme.typography.bodyMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (draftStock == null) {
-              Text("Choose a film to use push choices.", style = MaterialTheme.typography.bodyMedium)
+              Text(res.getString(R.string.choose_a_film_to_use_push_choices), style = MaterialTheme.typography.bodyMedium)
             } else if (draftStock.isoForPush(4) == null) {
-              Text("Some choices exceed the meter's ISO limit.", style = MaterialTheme.typography.bodyMedium)
+              Text(res.getString(R.string.some_choices_exceed_the_meter_s_iso_limit), style = MaterialTheme.typography.bodyMedium)
             }
           }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
           Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-              Text("Shooting ISO", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+              Text(res.getString(R.string.shooting_iso), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
               Box {
                 OutlinedButton(onClick = { showIsoMenu = true }) { Text("ISO $draftIso") }
                 DropdownMenu(expanded = showIsoMenu, onDismissRequest = { showIsoMenu = false }) {
@@ -312,10 +315,10 @@ fun FilmStockPickerSheet(
                 }
               }
             }
-            Text("Custom ISO changes metering; development stays as shown.", style = MaterialTheme.typography.bodyMedium,
+            Text(res.getString(R.string.custom_iso_changes_metering_development_stays_as_shown), style = MaterialTheme.typography.bodyMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (draftStock != null && draftIso != draftStock.iso) {
-              TextButton(onClick = { draftIso = draftStock.iso }) { Text("Use box speed · ISO ${draftStock.iso}") }
+              TextButton(onClick = { draftIso = draftStock.iso }) { Text(res.getString(R.string.use_box_speed_iso, draftStock.iso)) }
             }
           }
         }
@@ -327,7 +330,7 @@ fun FilmStockPickerSheet(
           else if (onApply(draftStock, draftIso, draftPushStops, false)) onDismiss()
         },
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 54.dp)
-      ) { Text("Use for this roll") }
+      ) { Text(res.getString(R.string.use_for_this_roll)) }
     }
   }
   if (showConfirmation) {
@@ -348,20 +351,21 @@ fun FilmStockPickerSheet(
 
 @Composable
 internal fun FilmSettingsConfirmation(iso: Int, pushStops: Int?, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+  val res = androidx.compose.ui.platform.LocalContext.current.resources
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text("Change this roll?") },
+    title = { Text(res.getString(R.string.change_this_roll)) },
     text = {
       Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Meter at EI $iso · ${processingLabel(pushStops)}")
-        Text("This changes the roll's metering and development settings. Development applies to the whole roll. Saved frames keep their original settings.")
+        Text(res.getString(R.string.meter_at_ei_2, iso, res.processingLabel(pushStops)))
+        Text(res.getString(R.string.this_changes_the_roll_s_metering_and_development_settings))
       }
     },
     confirmButton = {
       // Material 3 1.3.0 clips wrapped actions when its reversed rows have unequal heights.
       Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onClick = onConfirm) { Text("Apply to whole roll") }
-        TextButton(onClick = onDismiss) { Text("Keep current settings") }
+        TextButton(onClick = onConfirm) { Text(res.getString(R.string.apply_to_whole_roll)) }
+        TextButton(onClick = onDismiss) { Text(res.getString(R.string.keep_current_settings)) }
       }
     }
   )

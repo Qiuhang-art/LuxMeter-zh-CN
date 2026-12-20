@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.R
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -45,6 +46,7 @@ fun ManualExposureDialog(
   rollSummary: String? = null,
   onSaveWithPhoto: ((Double, Double, String, Uri?) -> Unit)? = null
 ) {
+  val res = androidx.compose.ui.platform.LocalContext.current.resources
   var apertureText by rememberSaveable { mutableStateOf(formatExposureInput(initialAperture)) }
   var secondsText by rememberSaveable { mutableStateOf(if (initialSeconds > 0) formatExposureInput(initialSeconds) else "") }
   var notes by rememberSaveable { mutableStateOf("") }
@@ -58,42 +60,42 @@ fun ManualExposureDialog(
   val secondsValid = seconds != null && seconds > 0.0 && seconds <= ExposureCalculator.MAX_EXPOSURE_SECONDS
   AlertDialog(
     onDismissRequest = { if (!saving) onDismiss() },
-    title = { Text("Record manual exposure") },
+    title = { Text(res.getString(R.string.record_manual_exposure)) },
     text = {
       Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         rollSummary?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
-        Text("Enter the settings you used. This records your choice without applying a film correction.", style = MaterialTheme.typography.bodyMedium)
+        Text(res.getString(R.string.enter_the_settings_you_used_this_records_your_choice_witho), style = MaterialTheme.typography.bodyMedium)
         OutlinedTextField(
           value = apertureText, onValueChange = { apertureText = it },
-          label = { Text("Aperture (f-number)") }, singleLine = true, enabled = !saving,
+          label = { Text(res.getString(R.string.aperture_f_number)) }, singleLine = true, enabled = !saving,
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
           isError = !apertureValid,
-          supportingText = { if (!apertureValid) Text("Enter an f-number from 1 to 64.") }
+          supportingText = { if (!apertureValid) Text(res.getString(R.string.enter_an_f_number_from_1_to_64)) }
         )
         OutlinedTextField(
           value = secondsText, onValueChange = { secondsText = it },
-          label = { Text("Actual shutter time (seconds)") }, singleLine = true, enabled = !saving,
+          label = { Text(res.getString(R.string.actual_shutter_time_seconds)) }, singleLine = true, enabled = !saving,
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
           isError = secondsText.isNotEmpty() && !secondsValid,
-          supportingText = { Text(if (secondsText.isNotEmpty() && !secondsValid) "Enter more than 0 and at most 86,400 seconds." else "Enter 1/125, 0.008, or a longer time in seconds.") }
+          supportingText = { Text(if (secondsText.isNotEmpty() && !secondsValid) res.getString(R.string.enter_more_than_0_and_at_most_86_400_seconds) else res.getString(R.string.enter_1_125_0_008_or_a_longer_time_in_seconds)) }
         )
         OutlinedTextField(
-          value = notes, onValueChange = { notes = it }, label = { Text("Notes (optional)") },
+          value = notes, onValueChange = { notes = it }, label = { Text(res.getString(R.string.notes_optional)) },
           enabled = !saving, minLines = 2, maxLines = 4, isError = notes.length > 5000,
-          supportingText = { if (notes.length > 5000) Text("Keep notes within 5,000 characters.") }
+          supportingText = { if (notes.length > 5000) Text(res.getString(R.string.keep_notes_within_5_000_characters)) }
         )
         if (onSaveWithPhoto != null) {
           photoUri?.let { uri ->
-            AsyncImage(model = Uri.parse(uri), contentDescription = "Selected reference photo",
+            AsyncImage(model = Uri.parse(uri), contentDescription = res.getString(R.string.selected_reference_photo),
               modifier = Modifier.fillMaxWidth().height(120.dp), contentScale = ContentScale.Fit)
           }
           FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(enabled = !saving, onClick = {
               photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            }) { Text(if (photoUri == null) "Add photo" else "Replace photo") }
-            if (photoUri != null) TextButton(enabled = !saving, onClick = { photoUri = null }) { Text("Remove photo") }
+            }) { Text(if (photoUri == null) res.getString(R.string.add_photo) else res.getString(R.string.replace_photo)) }
+            if (photoUri != null) TextButton(enabled = !saving, onClick = { photoUri = null }) { Text(res.getString(R.string.remove_photo)) }
           }
-          Text("Photo is optional. Reference photos are not included in cloud backups or CSV.", style = MaterialTheme.typography.bodySmall)
+          Text(res.getString(R.string.photo_is_optional_reference_photos_are_not_included_in_clo), style = MaterialTheme.typography.bodySmall)
         }
       }
     },
@@ -103,9 +105,9 @@ fun ManualExposureDialog(
           if (onSaveWithPhoto != null) onSaveWithPhoto(aperture!!, seconds!!, notes.trim(), photoUri?.let(Uri::parse))
           else onSave(aperture!!, seconds!!, notes.trim())
         }
-      }) { Text(if (saving) "Saving…" else "Save manual record") }
+      }) { Text(if (saving) res.getString(R.string.saving) else res.getString(R.string.save_manual_record)) }
     },
-    dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text("Cancel") } }
+    dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text(res.getString(R.string.cancel)) } }
   )
 }
 

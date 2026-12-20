@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +46,7 @@ fun CameraSetupDialog(
   onDismiss: () -> Unit,
   onSave: (CameraSetup) -> Unit
 ) {
+  val res = androidx.compose.ui.platform.LocalContext.current.resources
   var name by rememberSaveable(initial?.id) { mutableStateOf(initial?.name.orEmpty()) }
   var formatName by rememberSaveable(initial?.id) { mutableStateOf(initial?.format ?: CameraFormat.FORMAT_35MM.name) }
   var focalText by rememberSaveable(initial?.id) { mutableStateOf((initial?.focalLengthMm ?: 50).toString()) }
@@ -69,23 +71,23 @@ fun CameraSetupDialog(
 
   AlertDialog(
     onDismissRequest = { if (!saving) onDismiss() },
-    title = { Text(if (initial == null) "Add camera setup" else "Edit camera setup") },
+    title = { Text(if (initial == null) res.getString(R.string.add_camera_setup) else res.getString(R.string.edit_camera_setup)) },
     text = {
       Column(
         Modifier.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
       ) {
-        Text("Enter the settings marked on your camera and lens.", style = MaterialTheme.typography.bodyMedium)
+        Text(res.getString(R.string.enter_the_settings_marked_on_your_camera_and_lens), style = MaterialTheme.typography.bodyMedium)
         OutlinedTextField(
-          name, { name = it }, label = { Text("Setup name") },
+          name, { name = it }, label = { Text(res.getString(R.string.setup_name)) },
           placeholder = { Text("Canon P · 50mm") }, modifier = Modifier.fillMaxWidth(),
           enabled = !saving, singleLine = true,
           isError = name.isNotBlank() && !nameValid,
-          supportingText = if (name.trim().length > 100) ({ Text("Use 100 characters or fewer.") }) else null
+          supportingText = if (name.trim().length > 100) ({ Text(res.getString(R.string.use_100_characters_or_fewer)) }) else null
         )
         Box {
           OutlinedButton(onClick = { showFormats = true }, enabled = !saving, modifier = Modifier.fillMaxWidth()) {
-            Text("Format · ${format?.displayName ?: "Choose format"}")
+            Text(res.getString(R.string.format, format?.displayName ?: res.getString(R.string.choose_format)))
           }
           DropdownMenu(expanded = showFormats, onDismissRequest = { showFormats = false }) {
             CameraFormat.entries.forEach { choice ->
@@ -97,33 +99,33 @@ fun CameraSetupDialog(
           }
         }
         OutlinedTextField(
-          focalText, { focalText = it }, label = { Text("Lens focal length (mm)") },
+          focalText, { focalText = it }, label = { Text(res.getString(R.string.lens_focal_length_mm)) },
           modifier = Modifier.fillMaxWidth(), enabled = !saving, singleLine = true,
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
           isError = focalText.isNotBlank() && !focalValid,
           supportingText = { Text("10–1,000 mm") }
         )
         OutlinedTextField(
-          minimumText, { minimumText = it }, label = { Text("Widest aperture (f-number)") },
+          minimumText, { minimumText = it }, label = { Text(res.getString(R.string.widest_aperture_f_number)) },
           modifier = Modifier.fillMaxWidth(), enabled = !saving, singleLine = true,
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
           isError = minimumText.isNotBlank() && !minimumValid,
-          supportingText = { Text("Smallest f-number on the lens, from 1 to 64.") }
+          supportingText = { Text(res.getString(R.string.smallest_f_number_on_the_lens_from_1_to_64)) }
         )
         OutlinedTextField(
-          maximumText, { maximumText = it }, label = { Text("Smallest aperture (f-number)") },
+          maximumText, { maximumText = it }, label = { Text(res.getString(R.string.smallest_aperture_f_number)) },
           modifier = Modifier.fillMaxWidth(), enabled = !saving, singleLine = true,
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
           isError = maximumText.isNotBlank() && !maximumValid,
-          supportingText = { Text("Largest f-number, up to 64; no smaller than the first value.") }
+          supportingText = { Text(res.getString(R.string.largest_f_number_up_to_64_no_smaller_than_the_first_value)) }
         )
         OutlinedTextField(
-          shutterText, { shutterText = it }, label = { Text("Shutter speeds") },
+          shutterText, { shutterText = it }, label = { Text(res.getString(R.string.shutter_speeds)) },
           modifier = Modifier.fillMaxWidth(), enabled = !saving, minLines = 2, maxLines = 5,
           placeholder = { Text("1/1000 1/500 1/250 1/125 1/60 1/30 1/15 1/8 1/4 1/2 1") },
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
           isError = shutterText.isNotBlank() && shutters == null,
-          supportingText = { Text("Separate speeds with spaces. Use fractions or seconds, such as 1/125 or ${formatSetupNumber(0.5)}. Up to 64 speeds; maximum 60 seconds.") }
+          supportingText = { Text(res.getString(R.string.separate_speeds_with_spaces_use_fractions_or_seconds_such, formatSetupNumber(0.5))) }
         )
         Row(
           Modifier.fillMaxWidth().toggleable(
@@ -133,7 +135,7 @@ fun CameraSetupDialog(
           verticalAlignment = Alignment.CenterVertically
         ) {
           Checkbox(checked = allowsBulb, onCheckedChange = null, enabled = !saving)
-          Text("Bulb available for longer exposures", modifier = Modifier.weight(1f).padding(start = 12.dp))
+          Text(res.getString(R.string.bulb_available_for_longer_exposures), modifier = Modifier.weight(1f).padding(start = 12.dp))
         }
       }
     },
@@ -149,9 +151,9 @@ fun CameraSetupDialog(
           shutterSpeeds = shutters!!.joinToString(","),
           allowsBulb = allowsBulb
         ))
-      }) { Text(if (saving) "Saving setup…" else "Save setup") }
+      }) { Text(if (saving) res.getString(R.string.saving_setup) else res.getString(R.string.save_setup)) }
     },
-    dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text("Cancel") } }
+    dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text(res.getString(R.string.cancel)) } }
   )
 }
 

@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.R
+import com.example.filmLabel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +40,7 @@ import kotlin.math.pow
 
 @Composable
 fun AddFilmDialog(saving: Boolean, onDismiss: () -> Unit, onAdd: (FilmStock) -> Unit) {
+  val res = androidx.compose.ui.platform.LocalContext.current.resources
   var name by rememberSaveable { mutableStateOf("") }
   var brand by rememberSaveable { mutableStateOf("") }
   var isoText by rememberSaveable { mutableStateOf("400") }
@@ -51,22 +54,22 @@ fun AddFilmDialog(saving: Boolean, onDismiss: () -> Unit, onAdd: (FilmStock) -> 
 
   AlertDialog(
     onDismissRequest = { if (!saving) onDismiss() },
-    title = { Text("Add unlisted film") },
+    title = { Text(res.getString(R.string.add_unlisted_film)) },
     text = {
       Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedTextField(name, { name = it }, label = { Text("Film name") }, singleLine = true, enabled = !saving)
-        OutlinedTextField(brand, { brand = it }, label = { Text("Brand (optional)") }, singleLine = true, enabled = !saving)
+        OutlinedTextField(name, { name = it }, label = { Text(res.getString(R.string.film_name)) }, singleLine = true, enabled = !saving)
+        OutlinedTextField(brand, { brand = it }, label = { Text(res.getString(R.string.brand_optional)) }, singleLine = true, enabled = !saving)
         OutlinedTextField(
-          isoText, { isoText = it }, label = { Text("Box ISO") }, singleLine = true, enabled = !saving,
+          isoText, { isoText = it }, label = { Text(res.getString(R.string.box_iso)) }, singleLine = true, enabled = !saving,
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
           isError = iso == null || iso !in 1..12800,
-          supportingText = if (iso != null && iso in 1..12800) null else { { Text("Enter an ISO from 1 to 12,800.") } }
+          supportingText = if (iso != null && iso in 1..12800) null else { { Text(res.getString(R.string.enter_an_iso_from_1_to_12_800)) } }
         )
         Box {
-          OutlinedButton(onClick = { showTypes = true }, enabled = !saving) { Text(type) }
+          OutlinedButton(onClick = { showTypes = true }, enabled = !saving) { Text(res.filmLabel(type)) }
           DropdownMenu(expanded = showTypes, onDismissRequest = { showTypes = false }) {
             listOf("Color Negative", "Black & White", "Color Slide", "Tungsten Cine").forEach { value ->
-              DropdownMenuItem(text = { Text(value) }, onClick = { type = value; showTypes = false })
+              DropdownMenuItem(text = { Text(res.filmLabel(value)) }, onClick = { type = value; showTypes = false })
             }
           }
         }
@@ -77,24 +80,24 @@ fun AddFilmDialog(saving: Boolean, onDismiss: () -> Unit, onAdd: (FilmStock) -> 
           verticalAlignment = Alignment.CenterVertically
         ) {
           Checkbox(checked = hasProfile, onCheckedChange = null, enabled = !saving)
-          Text("I have a tested long-exposure profile", Modifier.weight(1f).padding(start = 8.dp))
+          Text(res.getString(R.string.i_have_a_tested_long_exposure_profile), Modifier.weight(1f).padding(start = 8.dp))
         }
         if (hasProfile) {
           OutlinedTextField(
-            exponentText, { exponentText = it }, label = { Text("Reciprocity exponent") },
+            exponentText, { exponentText = it }, label = { Text(res.getString(R.string.reciprocity_exponent)) },
             singleLine = true, enabled = !saving, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             isError = !isValidReciprocityExponent(exponent),
-            supportingText = { Text("Use your tested tᵖ exponent. Corrected exposures must stay within one day.") }
+            supportingText = { Text(res.getString(R.string.use_your_tested_t_exponent_corrected_exposures_must_stay_w)) }
           )
-        } else Text("Film correction unknown. Metered settings are available; record the exposure you choose.", style = MaterialTheme.typography.bodyMedium)
+        } else Text(res.getString(R.string.film_correction_unknown_metered_settings_are_available_rec), style = MaterialTheme.typography.bodyMedium)
       }
     },
     confirmButton = {
       TextButton(enabled = !saving && film != null, onClick = {
         if (!saving && film != null) onAdd(film)
-      }) { Text(if (saving) "Saving film…" else "Save film") }
+      }) { Text(if (saving) res.getString(R.string.saving_film) else res.getString(R.string.save_film)) }
     },
-    dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text("Cancel") } }
+    dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text(res.getString(R.string.cancel)) } }
   )
 }
 

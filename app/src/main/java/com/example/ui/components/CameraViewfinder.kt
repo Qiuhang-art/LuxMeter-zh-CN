@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.R
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -123,6 +124,7 @@ fun CameraViewfinder(
   isBlackAndWhite: Boolean = false,
   onHeldFrameChanged: (Bitmap?) -> Unit = {}
 ) {
+  val res = androidx.compose.ui.platform.LocalContext.current.resources
   val context = LocalContext.current
   val lifecycleOwner = LocalLifecycleOwner.current
   val mainExecutor = remember(context) { ContextCompat.getMainExecutor(context) }
@@ -153,10 +155,10 @@ fun CameraViewfinder(
   var resumed by remember { mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
   var retry by remember { mutableIntStateOf(0) }
   var previewSize by remember { mutableStateOf(IntSize.Zero) }
-  var cameraStatus by remember { mutableStateOf<String?>("Waiting for camera") }
+  var cameraStatus by remember { mutableStateOf<String?>(res.getString(R.string.waiting_for_camera)) }
   var measuring by remember { mutableStateOf(true) }
   var canRetry by remember { mutableStateOf(false) }
-  var framingLabel by remember { mutableStateOf("Phone framing") }
+  var framingLabel by remember { mutableStateOf(res.getString(R.string.phone_framing)) }
   var selectedX by rememberSaveable(format, focalLengthMm) { mutableStateOf<Float?>(null) }
   var selectedY by rememberSaveable(format, focalLengthMm) { mutableStateOf(0.5f) }
   var previousFrameWidth by rememberSaveable(format, focalLengthMm) { mutableIntStateOf(0) }
@@ -171,7 +173,7 @@ fun CameraViewfinder(
     selectedX = x
     selectedY = y
     selectionVersion++
-    cameraStatus = if (x == null) "Measuring frame" else "Measuring selected area"
+    cameraStatus = if (x == null) res.getString(R.string.measuring_frame) else res.getString(R.string.measuring_selected_area)
     measuring = true
     canRetry = false
     onAreaChanged()
@@ -249,16 +251,16 @@ fun CameraViewfinder(
     }
 
     if (!hasPermission) {
-      cameraStatus = "Camera permission needed"
+      cameraStatus = res.getString(R.string.camera_permission_needed)
       measuring = false
       canRetry = false
     } else if (!resumed) {
       if (!locked) {
-        cameraStatus = "Camera paused"
+        cameraStatus = res.getString(R.string.camera_paused)
         measuring = false
       }
     } else if (previewSize.width > 0 && previewSize.height > 0) {
-      cameraStatus = "Waiting for camera"
+      cameraStatus = res.getString(R.string.waiting_for_camera)
       measuring = true
       canRetry = false
       val providerFuture = ProcessCameraProvider.getInstance(context)
@@ -270,7 +272,7 @@ fun CameraViewfinder(
               provider = cameraProvider
               val selector = CameraSelector.DEFAULT_BACK_CAMERA
               if (!cameraProvider.hasCamera(selector)) {
-                unavailable("No rear camera available")
+                unavailable(res.getString(R.string.no_rear_camera_available))
               } else {
                 val cameraInfo = Camera2CameraInfo.from(cameraProvider.getCameraInfo(selector))
                 activeArray = cameraInfo.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE)
@@ -332,13 +334,13 @@ fun CameraViewfinder(
                           val crop = result.get(CaptureResult.SCALER_CROP_REGION)
                           val area = selectedX?.let { CameraMetering.selectedAreaAt(it, selectedY) }
                           analysisArea.set(area)
-                          val measuringLabel = if (area == null) "Measuring frame" else "Measuring selected area"
+                          val measuringLabel = if (area == null) res.getString(R.string.measuring_frame) else res.getString(R.string.measuring_selected_area)
                           val region = if (sensor != null && transform != null && crop != null) {
                             CameraMetering.frameRegion(previewView.width, previewView.height, transform, sensor, crop, area)
                           } else null
                           val originalRegion = requestedRegion
                           if (region == null) {
-                            unavailable("Camera framing unavailable")
+                            unavailable(res.getString(R.string.camera_framing_unavailable))
                           } else if (requestedSelectionVersion != selectionVersion || CameraMetering.needsRegionUpdate(originalRegion, region)) {
                             requestedRegion = region
                             requestedSelectionVersion = selectionVersion
@@ -355,7 +357,7 @@ fun CameraViewfinder(
                               future.addListener({
                                 if (!disposed.get() && selectionVersion == submittedSelectionVersion && requestedRegion == region) {
                                   try { future.get() } catch (_: Exception) {
-                                    unavailable(if (area == null) "Frame metering unavailable" else "Selected-area metering unavailable. Use Whole frame.")
+                                    unavailable(if (area == null) res.getString(R.string.frame_metering_unavailable) else res.getString(R.string.selected_area_metering_unavailable_use_whole_frame))
                                   }
                                 }
                               }, mainExecutor)
@@ -369,15 +371,15 @@ fun CameraViewfinder(
                             when {
                               !regionMatches -> {
                                 if (unsettledMs > 3000L) {
-                                  unavailable(if (area == null) "This camera cannot meter the outlined frame"
-                                    else "This camera cannot meter the selected area. Use Whole frame.")
+                                  unavailable(if (area == null) res.getString(R.string.this_camera_cannot_meter_the_outlined_frame)
+                                    else res.getString(R.string.this_camera_cannot_meter_the_selected_area_use_whole_frame))
                                 } else {
                                   cameraStatus = measuringLabel
                                   measuring = true
                                   canRetry = false
                                 }
                               }
-                              aeState == CaptureResult.CONTROL_AE_STATE_FLASH_REQUIRED -> unavailable("Too dark for a reliable camera reading")
+                              aeState == CaptureResult.CONTROL_AE_STATE_FLASH_REQUIRED -> unavailable(res.getString(R.string.too_dark_for_a_reliable_camera_reading))
                               aeState != CaptureResult.CONTROL_AE_STATE_CONVERGED -> {
                                 cameraStatus = measuringLabel
                                 measuring = true
@@ -387,7 +389,7 @@ fun CameraViewfinder(
                                 result.get(CaptureResult.SENSOR_SENSITIVITY), longestExposureNs, maxSensitivity,
                                 regionLuma.get()?.takeIf { now - it.second <= 1000L }?.first) ->
                                 // At its limits the camera reports settings brighter than the scene; never meter from them.
-                                unavailable("Too dark for the phone camera. Use the light sensor or Sunny 16.")
+                                unavailable(res.getString(R.string.too_dark_for_the_phone_camera_use_the_light_sensor_or_sunn))
                               else -> {
                                 val boost = result.get(CaptureResult.CONTROL_POST_RAW_SENSITIVITY_BOOST) ?: 100
                                 val ev = CameraMetering.ev100(
@@ -397,7 +399,7 @@ fun CameraViewfinder(
                                   boost
                                 )
                                 if (ev == null) {
-                                  unavailable("Camera exposure data unavailable")
+                                  unavailable(res.getString(R.string.camera_exposure_data_unavailable))
                                 } else {
                                   // Device AE is an estimate; compare with a reference meter before relying on it.
                                   lastValidatedReadingMs = now
@@ -419,7 +421,7 @@ fun CameraViewfinder(
                 useCase.surfaceProvider = previewView.surfaceProvider
                 val viewport = previewView.viewPort
                 if (viewport == null) {
-                  unavailable("Camera preview unavailable")
+                  unavailable(res.getString(R.string.camera_preview_unavailable))
                 } else {
                   val luma = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
                   luma.setAnalyzer(analysisExecutor) { image ->
@@ -456,9 +458,9 @@ fun CameraViewfinder(
                   val zoomState = activeCamera.cameraInfo.zoomState.value
                   val zoom = (desiredZoom ?: 1f).coerceIn(zoomState?.minZoomRatio ?: 1f, zoomState?.maxZoomRatio ?: 1f)
                   framingLabel = when {
-                    desiredZoom == null -> "Phone framing"
-                    kotlin.math.abs(zoom - desiredZoom) > 0.02f -> "Phone lens limit · approximate framing"
-                    else -> "Approximate ${focalLengthMm}mm framing"
+                    desiredZoom == null -> res.getString(R.string.phone_framing)
+                    kotlin.math.abs(zoom - desiredZoom) > 0.02f -> res.getString(R.string.phone_lens_limit_approximate_framing)
+                    else -> res.getString(R.string.approximate_mm_framing, focalLengthMm)
                   }
                   val zoomFuture = activeCamera.cameraControl.setZoomRatio(zoom)
                   zoomFuture.addListener({
@@ -468,15 +470,15 @@ fun CameraViewfinder(
                         zoomReady = true
                         canSelectMeteringArea = supportsFrameMetering && activeArray != null
                       } catch (_: Exception) {
-                        unavailable("Camera zoom unavailable")
+                        unavailable(res.getString(R.string.camera_zoom_unavailable))
                       }
                     }
                   }, mainExecutor)
-                  if (!supportsFrameMetering || activeArray == null) unavailable("This phone cannot meter the outlined frame")
+                  if (!supportsFrameMetering || activeArray == null) unavailable(res.getString(R.string.this_phone_cannot_meter_the_outlined_frame))
                   val checkCamera = object : Runnable {
                     override fun run() {
                       if (!disposed.get()) {
-                        if (!locked && SystemClock.elapsedRealtime() - lastCaptureMs > 5000L) unavailable("Camera unavailable · try again")
+                        if (!locked && SystemClock.elapsedRealtime() - lastCaptureMs > 5000L) unavailable(res.getString(R.string.camera_unavailable_try_again))
                         previewView.postDelayed(this, 2000L)
                       }
                     }
@@ -486,7 +488,7 @@ fun CameraViewfinder(
                 }
               }
             } catch (_: Exception) {
-              unavailable("Camera unavailable · try again")
+              unavailable(res.getString(R.string.camera_unavailable_try_again))
             }
           }
         }, mainExecutor)
@@ -538,10 +540,10 @@ fun CameraViewfinder(
         if (isLocked) {
           val bitmap = displayedHeldFrame
           if (bitmap != null) {
-            Image(bitmap.asImageBitmap(), contentDescription = "Held camera frame", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+            Image(bitmap.asImageBitmap(), contentDescription = res.getString(R.string.held_camera_frame), modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
           } else {
             Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-              Text("Reading held\nPreview unavailable", color = Color.White, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+              Text(res.getString(R.string.reading_held_npreview_unavailable), color = Color.White, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
             }
           }
         }
@@ -568,26 +570,26 @@ fun CameraViewfinder(
           horizontalAlignment = Alignment.CenterHorizontally,
           verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
         ) {
-          Text(cameraStatus ?: "Camera unavailable", color = Color.White, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+          Text(cameraStatus ?: res.getString(R.string.camera_unavailable), color = Color.White, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
           if (!hasPermission) {
-            Text("Use the rear camera to meter the scene inside the frame.", color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            Text(res.getString(R.string.use_the_rear_camera_to_meter_the_scene_inside_the_frame), color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-              Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) { Text("Enable camera") }
+              Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) { Text(res.getString(R.string.enable_camera)) }
               if (permissionRequested) {
                 TextButton(onClick = {
                   context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
-                }) { Text("Settings", color = Color.White) }
+                }) { Text(res.getString(R.string.settings), color = Color.White) }
               }
             }
           } else {
-            Button(onClick = { retry++ }) { Text("Try again") }
+            Button(onClick = { retry++ }) { Text(res.getString(R.string.try_again)) }
           }
         }
       } else {
         Text(
           text = if (isLocked) {
-            if (selectedArea == null) "Frame held" else "Selected area held"
-          } else cameraStatus ?: if (selectedArea == null) framingLabel else "Selected area",
+            if (selectedArea == null) res.getString(R.string.frame_held) else res.getString(R.string.selected_area_held)
+          } else cameraStatus ?: if (selectedArea == null) framingLabel else res.getString(R.string.selected_area),
           color = Color.White,
           style = MaterialTheme.typography.labelMedium,
           modifier = Modifier.align(Alignment.BottomCenter).background(Color.Black.copy(alpha = 0.8f), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 4.dp)
@@ -599,12 +601,12 @@ fun CameraViewfinder(
         onClick = { selectArea(0.5f, 0.5f) },
         modifier = Modifier.weight(1f),
         enabled = !isLocked && hasPermission && resumed && canSelectMeteringArea
-      ) { Text("Meter centre") }
+      ) { Text(res.getString(R.string.meter_centre)) }
       TextButton(
         onClick = { selectArea(null) },
         modifier = Modifier.weight(1f),
         enabled = selectedArea != null && !isLocked && hasPermission && resumed && canSelectMeteringArea
-      ) { Text("Whole frame") }
+      ) { Text(res.getString(R.string.whole_frame)) }
     }
   }
 }

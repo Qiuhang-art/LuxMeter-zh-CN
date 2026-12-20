@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.R
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,7 @@ fun ExposureTimerDialog(
   hapticManager: HapticManager,
   onDismiss: () -> Unit
 ) {
+  val res = androidx.compose.ui.platform.LocalContext.current.resources
   val meteredSeconds = rememberSaveable { rawSeconds }
   val exposureSeconds = rememberSaveable { correctedSeconds }
   val filmName = rememberSaveable { stockName }
@@ -81,18 +83,18 @@ fun ExposureTimerDialog(
 
   AlertDialog(
     onDismissRequest = close,
-    title = { Text(if (finished) "Exposure complete" else "Exposure timer", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) },
+    title = { Text(if (finished) res.getString(R.string.exposure_complete) else res.getString(R.string.exposure_timer), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (validDuration) {
           Text(filmName, style = MaterialTheme.typography.titleMedium)
           Text(
-            String.format(Locale.getDefault(), "Metered %.1f s · corrected %.1f s", meteredSeconds, exposureSeconds),
+            String.format(Locale.getDefault(), res.getString(R.string.metered_1_1f_s_corrected_2_1f_s), meteredSeconds, exposureSeconds),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
           )
           Text(
-            if (finished) "Done"
+            if (finished) res.getString(R.string.done)
             else if (remainingMillis >= 60_000L) String.format(Locale.getDefault(), "%d:%02d", remainingMillis / 60_000L, remainingMillis % 60_000L / 1000L)
             else String.format(Locale.getDefault(), "%.1f s", remainingMillis / 1000.0),
             style = MaterialTheme.typography.displayMedium,
@@ -103,8 +105,8 @@ fun ExposureTimerDialog(
             modifier = Modifier.fillMaxWidth()
           )
           Text(
-            if (finished) "Close your camera's shutter."
-            else "Start your camera's shutter separately. Keep this screen open while timing.",
+            if (finished) res.getString(R.string.close_your_camera_s_shutter)
+            else res.getString(R.string.start_your_camera_s_shutter_separately_keep_this_screen_op),
             style = MaterialTheme.typography.bodyMedium
           )
           if (!running && remainingMillis != totalMillis) {
@@ -112,10 +114,10 @@ fun ExposureTimerDialog(
               remainingMillis = totalMillis
               remainingAtStart = totalMillis
               finished = false
-            }) { Text("Reset timer") }
+            }) { Text(res.getString(R.string.reset_timer)) }
           }
         } else {
-          Text("This exposure cannot be timed. Choose an exposure of one day or less and check the film's long-exposure profile.")
+          Text(res.getString(R.string.this_exposure_cannot_be_timed_choose_an_exposure_of_one_da))
         }
       }
     },
@@ -133,30 +135,30 @@ fun ExposureTimerDialog(
           }
           hapticManager.performDialClick(view)
         }) {
-          Text(if (running) "Pause" else if (remainingMillis < totalMillis) "Resume" else "Start timer")
+          Text(if (running) res.getString(R.string.pause) else if (remainingMillis < totalMillis) res.getString(R.string.resume) else res.getString(R.string.start_timer))
         }
       } else {
-        TextButton(onClick = onDismiss) { Text("Done") }
+        TextButton(onClick = onDismiss) { Text(res.getString(R.string.done)) }
       }
     },
     dismissButton = {
-      if (validDuration && !finished) TextButton(onClick = close) { Text("Close") }
+      if (validDuration && !finished) TextButton(onClick = close) { Text(res.getString(R.string.close)) }
     }
   )
 
   if (confirmCancel) {
     AlertDialog(
       onDismissRequest = { confirmCancel = false },
-      title = { Text("Cancel the running timer?") },
-      text = { Text("The countdown will stop. Your camera's shutter still needs to be closed separately.") },
+      title = { Text(res.getString(R.string.cancel_the_running_timer)) },
+      text = { Text(res.getString(R.string.the_countdown_will_stop_your_camera_s_shutter_still_needs)) },
       confirmButton = {
         TextButton(onClick = {
           running = false
           confirmCancel = false
           onDismiss()
-        }) { Text("Cancel timer", color = MaterialTheme.colorScheme.error) }
+        }) { Text(res.getString(R.string.cancel_timer), color = MaterialTheme.colorScheme.error) }
       },
-      dismissButton = { TextButton(onClick = { confirmCancel = false }) { Text("Keep timing") } }
+      dismissButton = { TextButton(onClick = { confirmCancel = false }) { Text(res.getString(R.string.keep_timing)) } }
     )
   }
 }
